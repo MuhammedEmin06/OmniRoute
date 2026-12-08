@@ -5,6 +5,8 @@ import {
   type StackedCompressionStep,
 } from "./strategySelector.ts";
 import { adaptBodyForCompression } from "./bodyAdapter.ts";
+import { compressContext, estimateTokens } from "../contextManager.ts";
+import { estimateFinalInputTokenBreakdown } from "../../handlers/chatCore/contextEstimation.ts";
 import type {
   CompressionWorkerJob,
   CompressionWorkerMessage,
@@ -25,8 +27,9 @@ function runStackedJob(
   job: CompressionWorkerJob,
   onEngineStep: (step: StackedCompressionStep) => void
 ): CompressionResult {
+  const body = job.body as Record<string, unknown>;
   const adapter = adaptBodyForCompression(
-    job.body,
+    body,
     job.options?.config?.codexResponsesConfig?.preserveToolNames
   );
   const result = applyStackedCompression(adapter.body, job.options?.config?.stackedPipeline, {
@@ -45,17 +48,32 @@ parentPort.on("message", (job: CompressionWorkerJob) => {
         type: "step",
         step,
       } satisfies CompressionWorkerMessage);
-    const result =
-      job.options?.engineStep === "ultra"
-        ? ultraEngine.apply(job.body, job.options)
-        : job.mode === "stacked"
-          ? runStackedJob(job, onEngineStep)
-          : applyCompression(job.body, job.mode, job.options);
+    let result: unknown;
+    if (job.mode === "estimateTokens") {
+      result = { tokens: estimateTokens(job.body) };
+    } else if (job.mode === "estimateInputTokens") {
+      result = estimateFinalInputTokenBreakdown(
+        job.body as Record<string, unknown> | null | undefined
+      );
+    } else if (job.mode === "compressContext") {
+      result = compressContext(
+        job.body as Record<string, unknown> | null | undefined,
+        job.options
+      );
+    } else {
+      const body = job.body as Record<string, unknown>;
+      result =
+        job.options?.engineStep === "ultra"
+          ? ultraEngine.apply(body, job.options)
+          : job.mode === "stacked"
+            ? runStackedJob(job, onEngineStep)
+            : applyCompression(body, job.mode, job.options);
+    }
     parentPort.postMessage({
       id: job.id,
       type: "result",
       result,
-    } satisfies CompressionWorkerMessage);
+    } satisfies CompressionWorkerMessage<unknown>);
   } catch (error) {
     parentPort.postMessage({
       id: job.id,
