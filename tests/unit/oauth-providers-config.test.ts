@@ -58,6 +58,7 @@ const {
   ZED_HOSTED_CONFIG,
   MUSE_CODE_CONFIG,
   MINIMAX_CODE_CONFIG,
+  GOOGLE_AI_ULTRA_CONFIG,
 } = oauthModule;
 const { ANTIGRAVITY_IDE_APP_VERSION, getAntigravityLoadCodeAssistMetadata } =
   antigravityHeadersModule;
@@ -105,6 +106,7 @@ const EXPECTED_PROVIDER_KEYS = [
   "muse-code",
   "minimax-code",
   "copilot-m365-web",
+  "google-ai-ultra-hermes",
 ];
 
 const browserUrl = "http://localhost:20128/callback";
@@ -150,6 +152,7 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   "muse-code": MUSE_CODE_CONFIG,
   "minimax-code": MINIMAX_CODE_CONFIG,
   "copilot-m365-web": M365_NATIVE_OAUTH_CONFIG,
+  "google-ai-ultra-hermes": GOOGLE_AI_ULTRA_CONFIG,
 };
 
 const KIRO_REQUIRED_FIELDS = [
