@@ -31,6 +31,7 @@ export type CodexImagesFailureOutcome = {
   logError: string;
   retryable: boolean;
   quotaResetAtMs?: number;
+  ambiguous?: boolean;
 };
 
 export type CodexImagesOutcome = CodexImagesSuccessOutcome | CodexImagesFailureOutcome;
@@ -80,6 +81,13 @@ export type CodexImagesFailureResult = {
   retryable: boolean;
   outcomes: CodexImagesOutcome[];
   requestBodyForLog?: Record<string, unknown>;
+  submissionState?: "ambiguous";
+};
+
+export type CodexImagesPartialCompletion = {
+  requested_count: number;
+  successful_slots: number[];
+  failures: Array<{ index: number; status: number; submission_ambiguous: boolean }>;
 };
 
 export type CodexImagesTransportResult =
@@ -90,6 +98,7 @@ export type CodexImagesTransportResult =
       created: number | null;
       outputFormat: string | null;
       usage: unknown;
+      partialCompletion?: CodexImagesPartialCompletion;
       requestBodyForLog: Record<string, unknown>;
     }
   | CodexImagesFailureResult;
@@ -159,6 +168,7 @@ export function readCodexImagesResponse(raw: string): CodexImagesOutcome {
       error: "Codex Images API returned no b64_json image",
       logError: "Codex Images response contained no image",
       retryable: false,
+      ambiguous: true,
     };
   }
   return {
@@ -321,6 +331,7 @@ async function fetchSingleCodexImage({
       error: `Image provider error: ${message}`,
       logError: "Codex Images upstream fetch error",
       retryable: false,
+      ambiguous: true,
     };
   }
   let raw: string;
@@ -335,6 +346,7 @@ async function fetchSingleCodexImage({
       error: `Image provider response error: ${message}`,
       logError: "Codex Images upstream response read error",
       retryable: false,
+      ambiguous: true,
     };
   }
   if (!response.ok) {
@@ -345,7 +357,8 @@ async function fetchSingleCodexImage({
       status: response.status,
       error: safeError,
       logError: "Codex Images upstream HTTP error",
-      retryable: isModelAccessRetryable(response.status, raw, model),
+      retryable: response.status !== 429 && isModelAccessRetryable(response.status, raw, model),
+      ambiguous: response.status >= 500,
       quotaResetAtMs: getCodexImageQuotaResetAtMs(response.status, raw, maxCooldownMs),
     };
   }
@@ -398,27 +411,57 @@ export async function executeCodexImagesTransport(
     )
   );
 
+  const failures = outcomes.filter(isCodexImagesFailureOutcome);
+  if (failures.length > 0 && failures.length === outcomes.length) {
+    const ambiguous = failures.some((failure) => failure.ambiguous);
+    const isAccountRejection = (failure: CodexImagesFailureOutcome) =>
+      !failure.ambiguous &&
+      (failure.retryable || failure.status === 401 || (failure.quotaResetAtMs ?? 0) > 0);
+    const safeToReplay = !ambiguous && failures.every(isAccountRejection);
+    const failure =
+      failures.find((candidate) => candidate.ambiguous) ||
+      failures.find((candidate) => !isAccountRejection(candidate)) ||
+      failures[0];
+    return {
+      ok: false,
+      status: failure.status,
+      error: failure.error,
+      logError: failure.logError,
+      retryable: safeToReplay && failure.retryable,
+      ...(ambiguous ? { submissionState: "ambiguous" as const } : {}),
+      outcomes,
+      requestBodyForLog,
+    };
+  }
+
   const collected: string[] = [];
+  const successfulSlots: number[] = [];
+  const failedSlots: CodexImagesPartialCompletion["failures"] = [];
   let created: number | null = null;
   let outputFormat: string | null = null;
   let usage: unknown = undefined;
-  for (const outcome of outcomes) {
+  for (const [index, outcome] of outcomes.entries()) {
     if (isCodexImagesFailureOutcome(outcome)) {
-      return {
-        ok: false,
+      failedSlots.push({
+        index,
         status: outcome.status,
-        error: outcome.error,
-        logError: outcome.logError,
-        retryable: outcome.retryable,
-        outcomes,
-        requestBodyForLog,
-      };
+        submission_ambiguous: outcome.ambiguous === true,
+      });
+      continue;
     }
     collected.push(...outcome.images);
+    successfulSlots.push(...outcome.images.map(() => index));
     created = created ?? outcome.created;
     outputFormat = outputFormat ?? outcome.outputFormat;
     usage = sumCodexImagesUsage(usage, outcome.usage);
   }
+  const partialCompletion = failedSlots.length
+    ? {
+        requested_count: params.requestedCount,
+        successful_slots: successfulSlots,
+        failures: failedSlots,
+      }
+    : undefined;
 
   return {
     ok: true,
@@ -427,6 +470,7 @@ export async function executeCodexImagesTransport(
     created,
     outputFormat,
     usage,
+    ...(partialCompletion ? { partialCompletion } : {}),
     requestBodyForLog,
   };
 }
