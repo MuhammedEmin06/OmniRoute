@@ -381,6 +381,12 @@ Cache-aware kompresia je** vždy zapnuté** — nie je potrebná žiadna konfigu
 
 OpenRouter sa počíta ako poskytovateľ ukladania do vyrovnávacej pamäte iba pre modely `anthropic/*` : Žiadosti o kód Claude si zachovávajú svoje body prerušenia `cache_control` (najviac 4) a strážca chráni predponu, zatiaľ čo každá ďalšia rodina OpenRouter (`openai/`, `google/`, `qwen/`, ...) zostáva zbavená a nestrážená.
 
+#### Stabilita predpony (rotačné body)
+
+Poskytovateľ priraďuje predponu vo vyrovnávacej pamäti podľa obsahu, nie podľa miesta, kde sa nachádza bod prerušenia —, ale bod prerušenia rozhoduje o tom, ktorá predpona sa uloží do vyrovnávacej pamäte** vôbec** . Keď klient posunie svoj bod prerušenia každé kolo (kód Claude označuje predposlednú správu), transformácia, ktorá sa správa inak na označenom bloku, vytvorí telo, ktorého prvé správy sa menia s postupovaním značky. Poskytovateľ sa potom zhoduje iba do posledného bodu prerušenia, ktorý sa stále zhoduje — zvyčajne systém vyzve — a všetko preúčtuje po ňom.
+
+Kompresia preto musí zostať a** čistá funkcia obsahu** : `cache_control` sú metadáta, ktoré sa prenášajú nedotknuté, nikdy nie sú dôvodom na preskočenie bloku. Toto pravidlo spája moduly pre jednotlivé správy; `session-dedup` (obsah už odoslaný v tejto relácii), `read-lifecycle` (iba potom, čo sa neskôr read/write dotkne rovnakej cesty) a progresívne starnutie (vzdialenosť odbočenia) nie sú funkciami samotnej správy, a preto sú tieto identifikátory mimo deterministického zoznamu povolených poznámok (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` z tohto dôvodu komprimuje označený `tool_result` presne ako neoznačený (regresia: `tests/unit/compression/rtk-cache-control-preserve.test.ts`) a živá zóna (`liveZone.ts`) presadí rovnaké pravidlo o úroveň vyššie opätovným použitím zmrazenej, bajtovo stabilnej predpony a prekrytím iba značiek aktuálnej požiadavky.
+
 ### Progresívne starnutie
 
 Dlhé konverzácie hromadia veľa správ, ale staršie odbočky sú menej relevantné. Modul `progressiveAging.ts`** degraduje správy podľa vzdialenosti otočenia** (vzdialenosť meraná od konca rozhovoru). S dodanými predvolenými nastaveniami (`verbatim: 2, light: 2, moderate: 3`):
@@ -468,13 +474,13 @@ Výstupný režim Caveman uvedený vyššie je** starú jednoštýlovú cestu** 
 
 Každý štýl dodáva tri úrovne intenzity — `lite`, `full`, `ultra` — a každá úroveň končí klauzulou zdieľaných hraníc (`SHARED_BOUNDARIES` v `outputMode.ts`), ktorá udržuje presné bloky kódu, cesty k súborom, príkazy, chyby a URLs. Texty na úrovni `terse-prose` a `terse-cjk` pridávajú identifikátory do tohto zoznamu.
 
-`terse-cjk` je miestne ohraničené na `zh` na dvoch miestach. Stránka Nastavenia kompresie uvádza svoj riadok iba vtedy, keď je jazyk UI ovládacieho panela čínština (`zh-CN` alebo `zh-TW`), a `applyOutputStyles()` ho vloží iba vtedy, keď je jazykom vyriešenia požiadavky (pozri Výber jazyka nižšie) `zh`. Skrytím riadka sa nevymaže uložený výber `terse-cjk` : nastavenia API akceptujú akékoľvek ID štýlu a uloženie iných štýlov na stránke ho zachová. V čase požiadavky je kontrola jazyka `applyOutputStyles()` jedinou bránou miestneho nastavenia.
+`terse-cjk` je lokálna brána na `zh` na dvoch miestach. Stránka Nastavenia kompresie uvádza svoj riadok iba vtedy, keď je jazyk UI ovládacieho panela čínština (`zh-CN` alebo `zh-TW`), a `applyOutputStyles()` ho vloží iba vtedy, keď je jazykom vyriešenia požiadavky (pozri Výber jazyka nižšie) `zh`. Skrytím riadka sa nevymaže uložený výber `terse-cjk` : nastavenia API akceptujú akékoľvek ID štýlu a uloženie iných štýlov na stránke ho zachová. V čase požiadavky je kontrola jazyka `applyOutputStyles()` jedinou bránou miestneho nastavenia.
 
 #### Ako funguje injekcia
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) rieši výber podľa katalógu (neznáme identifikátory a štýly nezhodné s miestnym nastavením sú vypustené, nikdy nedôjde k chybe; výber, ktorý nevyrieši žiadny štýl, ponechá telo nezmenené, preskočí sa ako `no_styles`), zreťazí vybraté inštrukcie v poradí katalógu, pripojí klauzulu hraníc** raz** (plus bezpečnostná klauzula, `SAFETY_BOUNDARIES` alebo jej preklad, keď je vybraté `less-code` alebo `ponytail` ) a začína blok s jednou značkou idempotencie (`[OmniRoute Output Styles]`), takže opätovné podanie žiadosti nie je možné. Keď má rozlíšený jazyk (pozri Výber jazyka nižšie) preklad, namiesto angličtiny sa vloží lokalizovaná inštrukcia.
 
-V tele s neprázdnym poľom `messages` sa kontrola idempotencie spustí pred vynechaním obsahu: keď je značka `[OmniRoute Output Styles]` už v poli `system` najvyššej úrovne (reťazec alebo pole blokov obsahu) alebo v systémovej správe s obsahom reťazca, telo zostane nezmenené ako `already_applied` a nespustí sa žiadna kontrola kľúčových slov. V opačnom prípade vynechanie obsahu (`shouldBypassCavemanOutputMode()` v `open-sse/services/compression/outputMode.ts`) skontroluje text posledných troch správ bez ohľadu na ich úlohu a preskočí štýly pre celé kolo, keď sa tento text zhoduje s kľúčovými slovami zabezpečenia, nezvratnej akcie alebo objasnenia alebo sekvencie citlivej na poradie: `first`, `then`, `after that`, `before`, `rollback` alebo `backup` za ktorými nasledujú znaky `delete`, `drop`, `migrate` `deploy` alebo `release`. Obtok beží počas** Obtok automatickej jasnosti** toggle (`cavemanOutputMode.autoClarity`, predvolene zapnuté) je zapnuté; vypnutím prepínača preskočíte kontrolu kľúčových slov.
+V tele s neprázdnym poľom `messages` sa kontrola idempotencie spustí pred vynechaním obsahu: keď je značka `[OmniRoute Output Styles]` už v poli `system` najvyššej úrovne (reťazec alebo pole blokov obsahu) alebo v systémovej správe s obsahom reťazca, telo zostane nezmenené ako `already_applied` a nespustí sa žiadna kontrola kľúčových slov. V opačnom prípade vynechanie obsahu (`shouldBypassCavemanOutputMode()` v `open-sse/services/compression/outputMode.ts`) skontroluje text posledných troch správ bez ohľadu na ich úlohu a preskočí štýly pre celé kolo, keď sa tento text zhoduje s kľúčovými slovami zabezpečenia, nezvratnej akcie alebo objasnenia alebo sekvencie citlivej na poradie: `first`, `then`, `after that`, `before`, `rollback` alebo `backup` za ktorými nasledujú znaky `delete`, `drop`, `migrate` `deploy` alebo `release`. Obtok beží počas** Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`, predvolene zapnuté) je zapnuté; vypnutím prepínača preskočíte kontrolu kľúčových slov.
 
 Keď obtok umožní odbočenie, `placeSystemInstruction()` (rovnaký súbor), ktorý nikdy nevytvorí nový `messages[0]`, umiestni blok do prvého z nich, ktorý nájde:
 
@@ -487,7 +493,7 @@ Na tele bez poľa `messages` (alebo s prázdnym) sa nespustí obchádzanie obsah
 
 #### Ako povoliť
 
-Na palubnej doske:** Kontext kompresie → Nastavenia kompresie** (`/dashboard/context/settings`), časť Výstupné štýly: jeden riadok na štýl s prepínačom on/off a voličom úrovne. Štýly sa vkladajú, keď je samotná kompresia zapnutá (hlavný prepínač stránky, `enabled`). The** Obtok automatickej jasnosti** prepínač je zapnutý** Jaskyniar** strana (`/dashboard/context/caveman`), vo svojom** Výstupný režim** kartu. Programovo konfigurácia kompresie zachová výber ako:
+Na palubnej doske:** Kontext kompresie → Nastavenia kompresie** (`/dashboard/context/settings`), časť Výstupné štýly: jeden riadok na štýl s prepínačom on/off a voličom úrovne. Štýly sa vkladajú, keď je samotná kompresia zapnutá (hlavný prepínač stránky, `enabled`). The** Auto-Clarity Bypass** prepínač je zapnutý** Jaskyniar** strana (`/dashboard/context/caveman`), vo svojom** Výstupný režim** kartu. Programovo konfigurácia kompresie zachová výber ako:
 
 ```json
 {
@@ -518,7 +524,7 @@ After a strategy matches, even one that saves nothing, the later strategies are 
 
 #### Kedy použiť
 
-Kompresia výsledku nástroja je krokom 1 agresívneho motora (`compressAggressive()` v `open-sse/services/compression/aggressive.ts`), takže beží v agresívnom režime a v kroku `aggressive` naskladaného potrubia. Komprimuje správy `tool` a `function` v tvare OpenAI a text vo vnútri blokov Anthropic `tool_result`. Každá stratégia má svoj vlastný prepínač pod `aggressive.toolStrategies`, všetky sú predvolene zapnuté. Na palubnej doske sú prepínače na stránke Caveman** Pokročilé** zobraziť, keď je kompresia zapnutá a predvolený režim je Agresívny.
+Kompresia výsledku nástroja je krokom 1 agresívneho motora (`compressAggressive()` v `open-sse/services/compression/aggressive.ts`), takže beží v agresívnom režime a v kroku `aggressive` naskladaného potrubia. Komprimuje správy `tool` a `function` v tvare OpenAI a text vo vnútri blokov Anthropic `tool_result`. Každá stratégia má svoj vlastný prepínač pod `aggressive.toolStrategies`, všetky sú predvolene zapnuté. Na prístrojovej doske sú prepínače na stránke Caveman** Pokročilé** zobraziť, keď je kompresia zapnutá a predvolený režim je Agresívny.
 
 ### Skladané potrubie
 

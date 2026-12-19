@@ -483,6 +483,8 @@ Etkileşimli bir oturum içinde:
 
 > Yalnızca Codex `codexSessionAffinityTtlMs` #7274 olarak yeniden adlandırıldı. Eski anahtar hâlâ salt okunur bir takma ad olarak kabul edilmektedir; yeni yapılandırmalar `sessionAffinityTtlMs` kullanmalıdır. Yakın ilgi artık şunlar için geçerlidir:** herhangi** sağlayıcı TTL `0` üzerinde olduğunda, yalnızca Codex — değil, [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Oturum benzeşimine bakın.
 
+> **Qoder ve diğer sağlayıcılar.** Ayar geneldir ve pin, sağlayıcı başına tutulur, dolayısıyla `0` üzerindeki bir TTL bir oturum için bir Qoder hesabını da tutar. OmniRoute oturum anahtarını bir oturum başlığından (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), gövdeden (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) veya ilk kullanıcı mesajının karmasından alır. TTL `0` (varsayılan) olduğunda, bir kombo her dönüşü farklı bir Qoder hesabına gönderebilir ve başka bir hesaba taşınan bir dönüş, ilkinin istem önbelleğini kaybeder. PAT aktarımında OmniRoute her istek için yeni bir `qodercli` işlemi başlatır, dolayısıyla benzeşim hesabı tutar ancak Qoder istemci oturumunu korumaz. [Sağlayıcılar Kılavuzunda Qoder](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport) bakın.
+
 **0'da kaldığında ne kırılır**
 
 Çok turlu bir Codex görüşmesinin her turu, aktif kombo stratejisi tarafından bağımsız olarak yönlendirilir ve** tur başına farklı hesap** . Bu, yukarı akış oturumu/istem-önbellek sürekliliğini bozar. OmniRoute TTL `0` (`extractSessionAffinityKey` `src/sse/services/auth.ts`) büyük olduğunda yalnızca Codex oturum başlıklarına (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) ve `prompt_cache_key` / `session_id` gibi gövde alanlarına başvurur.
@@ -541,7 +543,7 @@ STREAM_IDLE_TIMEOUT_MS=0
 FETCH_BODY_TIMEOUT_MS=0
 ```
 
-3. Her zamanki Codex `config.toml` koruyun (`wire_api = "responses"`, doğru `base_url`, `OMNIROUTE_API_KEY`) — Bu iki davranış için Codex tarafında affinity/idle düğmeleri yoktur.
+3. Her zamanki Codex `config.toml` (`wire_api = "responses"`, doğru `base_url`, `OMNIROUTE_API_KEY`) — koruyun, bu iki davranış için Codex tarafında affinity/idle düğmeleri yoktur.
 4. OmniRoute yeniden başlatın, ardından uzun Codex görevini başlatın.
 
 ### Temerrüt kararı (#7287)

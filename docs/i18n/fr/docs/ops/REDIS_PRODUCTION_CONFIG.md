@@ -110,15 +110,15 @@ hz 10                                # default; 100 for latency‑sensitive
 activedefrag yes                     # auto‑defragment when fragmentation >10%
 ```
 
-**Compromis pour `maxmemory-policy allkeys-lru`:** Les entrées du cache d'authentification peuvent être supprimées en cas de pression sur la mémoire. C'est sûr — `setCachedApiKey` se remplit toujours en cas d'échec, et la solution de repli SQLite fait autorité. Le script Lua du limiteur de débit crée de petites clés qui, de par leur conception, sont de courte durée.
+**Compromis pour `maxmemory-policy allkeys-lru`:** Les entrées du cache d'authentification peuvent être expulsées en cas de pression sur la mémoire. C'est sûr — `setCachedApiKey` se remplit toujours en cas d'échec, et la solution de secours SQLite fait autorité. Le script Lua du limiteur de débit crée de petites clés qui, de par leur conception, sont de courte durée.
 
 ### 3. Paramètres de composition Docker
 
-Le prod compose (`docker-compose.prod.yml`) utilise `redis:8.6.2-alpine`. Ajouter:
+Le prod compose (`docker-compose.prod.yml`) utilise `redis:8.8.5-alpine`. Ajouter:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -143,7 +143,7 @@ redis:
 
 **Redis unique pour toutes les répliques** — le script Lua du limiteur de débit dépend d'un seul espace clé faisant autorité. Plusieurs instances Redis derrière des répliques perdraient leur atomicité et doubleraient le budget. Utilisez un seul cluster Redis (ou Redis Sentinel avec basculement) pour tous les réplicas d'application.
 
-**Nombre de connexions :** Chaque réplica d'application s'ouvre** 2 connexions TCP** à Redis (client limiteur de débit client de magasin de quotas + ). À 10 répliques → 20 connexions, bien dans le plafond de 10 000 connexions d'une instance Redis par défaut.
+**Nombre de connexions :** Chaque réplica d'application s'ouvre** 2 connexions TCP** à Redis (client de magasin de quotas + client limiteur de débit). À 10 répliques → 20 connexions, bien dans le plafond de 10 000 connexions d'une instance Redis par défaut.
 
 ### 5. Surveillance
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Cache d'authentification — Redis→SQLite secours                               |
 | `src/lib/quota/redisQuotaStore.ts` | Client Redis séparé pour le magasin de quotas facultatif                      |
 | `src/lib/quota/storeFactory.ts`    | Bascule entre les pilotes de quota `sqlite` et `redis`                        |
-| `docker-compose.prod.yml`          | Prod conteneur Redis (image `redis:8.6.2-alpine`)                             |
+| `docker-compose.prod.yml`          | Prod conteneur Redis (image `redis:8.8.5-alpine`)                             |
 | `.env.example`                     | documentation des variables d'environnement Redis                             |
 | `src/app/api/local/redis/`         | routes API pour l'orchestration des conteneurs de développement               |
 | `bin/cli/commands/redis.mjs`       | Commandes CLI pour l'orchestration des conteneurs de développement            |

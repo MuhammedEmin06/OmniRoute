@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Impostazioni di composizione
 
-Il prodotto compose (`docker-compose.prod.yml`) utilizza `redis:8.6.2-alpine`. Aggiungere:
+Il prodotto compose (`docker-compose.prod.yml`) utilizza `redis:8.8.5-alpine`. Aggiungere:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -162,7 +162,7 @@ Metriche chiave da tenere d'occhio:
 
 - **Chiavi sfrattate/sec** — se persistentemente diverso da zero, aumenta `maxmemory`
 - **Clienti bloccati** — diverso da zero suggerisce script Lua lenti o contesa elevata
-- **Connessioni rifiutate** Raggiunto il limite di connessione — ; raro a 20 connessioni
+- **Connessioni rifiutate** raggiunto il limite di connessione — ; raro a 20 connessioni
 
 ### 6. Server compatibili con Redis
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Cache di autenticazione — Redis→SQLite fallback                               |
 | `src/lib/quota/redisQuotaStore.ts` | Client Redis separato per l'archivio quote opzionale                          |
 | `src/lib/quota/storeFactory.ts`    | Passa tra i driver di quota `sqlite` e `redis`                                |
-| `docker-compose.prod.yml`          | Contenitore Prod Redis (immagine `redis:8.6.2-alpine`)                        |
+| `docker-compose.prod.yml`          | Contenitore Prod Redis (immagine `redis:8.8.5-alpine`)                        |
 | `.env.example`                     | Redis env vars documentazione                                                 |
 | `src/app/api/local/redis/`         | percorsi API per l'orchestrazione del contenitore di sviluppo                 |
 | `bin/cli/commands/redis.mjs`       | Comandi CLI per l'orchestrazione del contenitore di sviluppo                  |

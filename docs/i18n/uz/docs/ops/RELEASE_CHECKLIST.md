@@ -32,13 +32,13 @@ npm run test:e2e           # ixtiyoriy, ammo tavsiya etiladi
 /capture-release-evidences-cc
 ```
 
-## npm Trusted Publishing (3.8.51 dan beri birlamchi) — so‘rov bo‘yicha sahnalashtiriladi, to‘g‘ridan-to‘g‘ri zaxira sifatida
+## npm Trusted Publishing (3.8.51 dan beri birlamchi) — so‘rov bo‘yicha sahnalashtirilgan, to‘g‘ridan-to‘g‘ri zaxira sifatida
 
 `npm-publish.yml` orqali nashr etadi** npm ishonchli nashriyot (OIDC)** sukut bo'yicha: `stage-npm` ishi (github-hostlangan) GitHub id-tokenini o'sha ishga tushirish uchun qisqa muddatli npm hisob ma'lumotlariga almashtiradi —, ombor sirlarida uzoq muddatli npm tokeni yo'q, 2FA so'rovi, kelib chiqishi biriktirilmagan. Bu npm sanktsiyalarini chetlab o'tish, endi 2FAni o'tkazib yuboradigan tokenlar bekor qilinmoqda; u WS1.3 kafolatini saqlagan holda loyihaning v3.8.48gacha bo'lgan to'liq avtomatik oqimini tiklaydi (sizib ketgan token yolg'iz nashr eta olmaydi — hech qanday token yo'q).
 
 **Bir martalik sozlash (egasi):** npmjs.com → paketi `omniroute` → Sozlamalar → _Ishonchli nashriyot_ → GitHub: egasi `diegosouzapw`, repo `OmniRoute`, ish jarayoni `npm-publish.yml` (atrof-muhit: yo‘q). Bu mavjud bo'lgunga qadar, avtomatik qadam `ENEEDAUTH` bilan bajarilmaydi: `publish_mode=staged` (pastda) yoki `direct` bilan qayta yuborish.
 
-Tarballni tasdiqlash va nashr etmasdan matritsani oʻrnatish uchun nomzodga `dry_run=true` bilan `npm-publish.yml` yuboring. Ishlash sarhisobi SHA-256 ni qayd etadi.
+Tarballni tasdiqlash va nashr etmasdan matritsani oʻrnatish uchun nomzodning referendumiga `dry_run=true` bilan `npm-publish.yml` yuboring. Ishlash sarhisobi SHA-256 ni qayd etadi.
 
 ### Bosqichli nashr (so'rov bo'yicha — `publish_mode=staged`)
 
@@ -46,7 +46,7 @@ Npm-publish ish jarayoni endi to'g'ridan-to'g'ri nashr etmaydi: u to'plangan tar
 
 **Ish oqimi yashil rangga o'tgandan so'ng ega oqimi:**
 
-1. `npm stage list omniroute` — bosqich identifikatorini toping (ish jarayonining xulosasida ham chop etilgan).
+1. `npm stage list omniroute` — bosqich identifikatorini toping (shuningdek, ish jarayonining xulosasida chop etilgan).
 2. Bosqichli baytlarni tekshiring (tavsiya etiladi): `npm stage download <id>`, keyin yuklab olingan tarballni vaqtinchalik prefiksga o'rnating va uni yuklang (`npm run check:pack-boot` bir xil paketni avtomatlashtiradi → o'rnatish → yuklash hukmini CI da).
 3. `npm stage approve <id>` — 2FA IS nashrni taklif qiladi. `npm stage reject <id>` bekor qiladi.
 4. Nashrdan keyingi tarmoq: nashrdan keyingi tekshiruvchi (v3.8.49 rejasining WS1.4) nashr etilgan versiyani umumiy registrdan toza konteynerga o'rnatadi va uni ishga tushiradi.
@@ -57,11 +57,21 @@ Npm-publish ish jarayoni endi to'g'ridan-to'g'ri nashr etmaydi: u to'plangan tar
 
 **Buzilgan artefakt o'yin kitobi (o'zgarmagan):** standart refleks sifatida `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` (daqiqa, qaytariladigan); `npm unpublish` faqat 72h/no-dependents oynasida va hech qachon birinchi harakat sifatida. Docker: versiya tegini hech qachon qayta yozmang — ortga qaytarish `latest` oxirgi yaxshi dayjestga qayta ishora qiladi.
 
-**Docker Hub `latest` (har bir barqaror SemVer nashrida talab qilinadi):** `docker-publish` ish jarayoni tegi kerak** ikkalasi ham** `X.Y.Z` va `should-promote-latest.sh` mos kelsa, bu eng yuqori barqaror SemVer, `:latest` bilan** bir xil hazm qilish** . Ishdan keyin: Hub `latest` dayjest yangi SemVer dayjestiga teng va `last_updated` ko'chirildi. Chiqarilgan yozuvlar faqat git-da mavjud tuzatishlar haqida gapirganda, `:latest` eski versiyada qoldirmang. Tezkor ishga tushirishni yaratish `:latest` dan foydalaning; GitOps `X.Y.Z` ni mahkamlashda davom etishi kerak. [Docker chiqarish kanallari](../guides/DOCKER_GUIDE.md#release-channels) va #10317 qarang.
+**Docker Hub `latest` (har bir barqaror SemVer nashrida talab qilinadi):** `docker-publish` ish jarayoni tegi kerak** ikkalasi ham** `X.Y.Z` va agar `should-promote-latest.sh` mos kelsa, bu eng yuqori barqaror SemVer, `:latest` bilan** bir xil hazm qilish** . Ishdan keyin: Hub `latest` dayjest yangi SemVer dayjestiga teng va `last_updated` ko'chirildi. Chiqarilgan yozuvlar faqat git-da mavjud tuzatishlar haqida gapirganda, `:latest` eski versiyada qoldirmang. Tezkor ishga tushirishni yaratish `:latest` dan foydalaning; GitOps `X.Y.Z` ni mahkamlashda davom etishi kerak. [Docker chiqarish kanallari](../guides/DOCKER_GUIDE.md#release-channels) va #10317 qarang.
 
-**Docker Hub organization repository (`cheaperinference/omniroute`):** Docker Hub cannot move a repository between namespaces, so `diegosouzapw/omniroute` keeps its pull history and every release, and the `mirror-org-dockerhub` job of `docker-publish` copies each released version (and `:latest` when promoted) from `ghcr.io/cheaper-inference/omniroute` to the organization repository. It needs the `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` secrets; without them the job stays green with a "Docker Hub org mirror skipped" warning and the other registries publish normally. To publish a released version there later, run **Actions → Mirror Docker image to the Docker Hub org → Run workflow** with `version=X.Y.Z` (and `promote_latest` for the highest stable version): it copies the existing images, no rebuild. That repository's Docker Hub overview is set by hand: the API that edits it rejects Organization Access Tokens.
+**Docker Hub organization repository (`cheaperinference/omniroute`):** Docker Hub cannot move a repository between namespaces, so `diegosouzapw/omniroute` keeps its pull history and every release, and the `mirror-org-dockerhub` job of `docker-publish` copies each released version (and `:latest` when promoted) from `ghcr.io/cheaper-inference/omniroute` to the organization repository. It needs the `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` secrets; without them the job stays green with a "Docker Hub org mirror skipped" warning and the other registries publish normally. To publish a released version there later, run **Actions → Mirror Docker image to the Docker Hub org → Run workflow** with `version=X.Y.Z` (and `promote_latest` for the highest stable version): it copies the existing images, no rebuild. That repository's Docker Hub overview is set by hand: the API that edits it rejects Organization Access Tokens. Paste the contents of `deploy/dockerhub/README.md`, the same file the publish workflow sends to `diegosouzapw/omniroute`.
 
 Xuddi shu ish jarayoni 2027-06-30 gacha har bir nashrni GHCR to‘plami `ghcr.io/diegosouzapw/omniroute` ko‘chiradi, shuning uchun unga mahkamlangan o‘rnatishlar hali ham yangilanib turadi; uning indeksi " `ghcr.io/cheaper-inference/omniroute` ga ko'chirildi" tavsifiga ega. Bunga `GHCR_LEGACY_TOKEN` siri kerak ( `write:packages` bilan `diegosouzapw` ning klassik shaxsiy kirish tokeni); busiz bu ish "Legacy GHCR oynasi o'tkazib yuborildi" ogohlantirishi bilan o'tkazib yuboriladi.
+
+### Muzlatilgan nashrga nomzod rasm
+
+`docker-publish` sukut bo‘yicha bo‘lishni to‘xtatgandan so‘ng, reliz bo‘limiga o‘tkazib yuboradi. Belgilashdan oldin, qo'lda ishga tushiring**Docker nomzodi tasviri** `ref` bilan muzlatilgan reliz filiali yoki to'liq commit SHA. Ish jarayoni rasmni yaratadi, login va kalitlarni cheklaydi va sukut bo'yicha rasmni nashr etmasdan 3 kunlik artefakt sifatida saqlaydi.
+
+### DigitalOcean Marketplace tasviri
+
+Ish oqimi standart bo'limga yetgandan so'ng, [DigitalOcean Marketplace tasvir ish jarayoni](../../.github/workflows/digitalocean-marketplace.yml) muvaffaqiyatli bo'lishi mumkin** Docker Hubda nashr qilish** barqaror teg uchun yugurish. Ombor oʻzgaruvchisi `DO_MARKETPLACE_AUTO` sukut boʻyicha qoʻlda joʻnatish uchun faqat sozlanmagan yoki `off` boʻlsa. Snapshot uchun `build` va HTTPS tutun testi yoki `submit` testdan o‘tgan suratni ko‘rib chiqish uchun yuborish uchun ham foydalaning. Mavjud suratga ega versiyalarni o'tkazib yuborish avtomatik ishlaydi.
+
+Qayta tiklash uchun versiyani qo'lda yuboring. Standart `submit=false` quradi va tutun sinovlari; `submit=true` ham taqdim etadi. Ikkala trigger ham reliz yorlig'i va `cheaperinference/omniroute:latest` uchun mos keladigan dayjestlarni talab qiladi. Hisob maʼlumotlari va roʻyxatni tekshirish uchun [rasm toʻplamiga](../../deploy/digitalocean/README.md) qarang.
 
 ## Hotfix tezkor yoʻlagi (`hotfix` yorligʻi)
 
@@ -93,7 +103,7 @@ matritsasini hech qanday yorliqsiz avtomatik ravishda oʻtkazib yuboradi.
 - [ ] Ushbu versiya uchun barcha ochiq Linear/issue elementlari yopiladi yoki keyingi bosqichga o'tkaziladi
 - [ ] `release/vX.Y.0` filialida CI yashil
 - [ ] Kodda `TODO(release)` markerlari yo'q: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker asosiy tasviri yangilangan (hozirda `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` asosiy tasviri yangilangan (hozirda `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Versiya va o'zgarishlar jurnali
 
@@ -277,7 +287,7 @@ Joylashtirish ko'nikmalari yorug'lik rsync oqimidan foydalanadi — no `npm pack
 Radar e'lonlari `active: false` bilan ataylab qilingan. Quyidagi har bir element tasdiqlanganidan keyin faollashtirish alohida o'zgarishdir:
 
 - [ ] Barcha stacked Radar PRs birlashtirilgan va bo'shatish uchi CI yashil rangda
-- [ ] Radar ekranlari sukut boʻyicha koʻrinib turishini oʻrnating va tasdiqlang va taʼminot sinxronlash roʻyxatdan oʻtmaguncha ishlamay qoladi.
+- [ ] Radar ekranlari sukut boʻyicha koʻrinishini oʻrnating va tasdiqlang va taʼminot sinxronlash roʻyxatdan oʻtmaguncha ishlamay qoladi.
 - [ ] Nomlangan Radar hostida `GET /planos`, `/termos`, `/privacidade` va `/reembolso` tutun
 - [ ] Xususiy xizmatda identity/contact/address operatori va egasi tomonidan tasdiqlangan yuridik tekshiruvni yozib oling
 - [ ] Exercise Stripe Checkout va imzolangan vebhuk faqat test rejimida

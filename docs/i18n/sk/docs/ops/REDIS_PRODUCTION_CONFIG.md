@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Nastavenia písania
 
-Prod compose (`docker-compose.prod.yml`) používa `redis:8.6.2-alpine`. Pridať:
+Prod compose (`docker-compose.prod.yml`) používa `redis:8.8.5-alpine`. Pridať:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite záložný                                       |
 | `src/lib/quota/redisQuotaStore.ts` | Samostatný klient Redis pre voliteľné úložisko kvót                     |
 | `src/lib/quota/storeFactory.ts`    | Prepína medzi ovládačmi kvót `sqlite` a `redis`                         |
-| `docker-compose.prod.yml`          | Kontajner Prod Redis (obrázok `redis:8.6.2-alpine`)                     |
+| `docker-compose.prod.yml`          | Kontajner Prod Redis (obrázok `redis:8.8.5-alpine`)                     |
 | `.env.example`                     | Redis env vars dokumentácia                                             |
 | `src/app/api/local/redis/`         | API trasy pre dev kontajnerovú orchestráciu                             |
 | `bin/cli/commands/redis.mjs`       | CLI príkazy pre dev kontajnerovú orchestráciu                           |

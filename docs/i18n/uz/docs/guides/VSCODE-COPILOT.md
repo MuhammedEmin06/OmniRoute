@@ -12,7 +12,7 @@
 | **O'rnatish ( VSX ni oching)** | [Ochiq VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — mos til-model provayderi va APIs chat kerak |
 | **Manba / muammolar**          | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                 |
 | **Talab qiladi**               | VS Code 1.104 + ( GitHub kirish yoki Copilot rejasisiz foydalanish uchun 1.122 + )                                 |
-| **Joriy nashr**                | OmniCopilot v1.5.3 ikkala do'konda (2026-11-29-da chiqarilgan)                                                     |
+| **Joriy nashr**                | OmniCopilot v1.5.5 ikkala do'konda (2026-12-13-da chiqarilgan)                                                     |
 
 Suratni saqlash yoqilgan** 2026-12-02 (13:25 UTC)** , joriy nashr:** 54 469 bozor oʻrnatildi** va** 23 856 ochiq VSX yuklab olish** . Bular umumiy foydalanuvchilar soni emas, balki turli xil doʻkon koʻrsatkichlari. Manbalar: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) va [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

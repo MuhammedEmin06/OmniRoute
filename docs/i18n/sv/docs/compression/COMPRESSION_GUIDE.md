@@ -355,11 +355,17 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 // → { strategy: "standard", skipSystemPrompt: true, deterministicOnly: true }
 ```
 
-#### När ska användas
+#### När du ska använda
 
 Cache-medveten komprimering är** alltid på** — behövs ingen konfiguration. Den startar när komprimering är på och målleverantören stöder snabb cachelagring (Anthropic, OpenAI, etc.); explicita `cache_control` markörer krävs inte — en caching-leverantör ensam utlöser nedgraderingen, och markörer ensamma gör det aldrig (markördetektering matar cache-telemetri, inte strategibeslutet).
 
-OpenRouter räknas som en caching-leverantör endast för `anthropic/*` -modeller: Claude -kodförfrågningar behåller sina `cache_control` brytpunkter (högst fyra) och guarden skyddar prefixet, medan alla andra OpenRouter familjer (`openai/`, `google/`, `qwen/`, ...) förblir avskalade och obevakade.
+OpenRouter räknas som en caching-leverantör endast för `anthropic/*` -modeller: Claude kodförfrågningar behåller sina `cache_control` brytpunkter (högst fyra) och guarden skyddar prefixet, medan alla andra OpenRouter familjer (`openai/`, `google/`, `qwen/`, ...) förblir avskalade och obevakade.
+
+#### Prefixstabilitet (rullande brytpunkter)
+
+En leverantör matchar ett cachat prefix efter innehåll, inte efter var brytpunkten sitter — men brytpunkten bestämmer vilket prefix som cachelagras** alls** . När en klient flyttar sin brytpunkt varje tur (Claude koden markerar det näst sista meddelandet), producerar en transformation som beter sig annorlunda på ett markerat block en kropp vars tidiga meddelanden ändras när markören avancerar. Leverantören matchar sedan endast upp till den sista brytpunkten som fortfarande matchar — vanligtvis uppmanar systemet — och återfakturerar allt efter det.
+
+Kompression måste därför stanna a** innehållets rena funktion** : `cache_control` är metadata som förs igenom orörd, aldrig en anledning att hoppa över ett block. Den regeln binder motorerna per meddelande; `session-dedup` (innehåll som redan har skickats den här sessionen), `read-lifecycle` (först efter att en senare read/write berör samma väg) och progressivt åldrande (svängavstånd) är inte bara funktioner för meddelandet, vilket är anledningen till att dessa ID är utanför den deterministiska memo-vitlistan (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` komprimerar en markerad `tool_result` exakt som en omarkerad av denna anledning (regression: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), och livezonen (`liveZone.ts`) tillämpar samma regel en nivå upp genom att återanvända ett fryst, byte-stabilt prefix och överlagra endast den aktuella begärans markörer.
 
 ### Progressivt åldrande
 
@@ -392,7 +398,7 @@ const { messages: aged, saved } = applyAging(messages, {
 // saved = number of tokens saved
 ```
 
-#### När ska användas
+#### När du ska använda
 
 Progressivt åldrande är** alltid på** för `aggressive` läge — är det steg 2 i `compressAggressive()`. Ultra-läget kör det inte. Det är särskilt effektivt för:
 
@@ -416,7 +422,7 @@ Detta fungerar särskilt bra för:
 - Snabba frågor och svar (inget behov av utförliga förklaringar)
 - Batchbearbetning (maximera genomströmningen)
 
-#### När ska användas
+#### När du ska använda
 
 Caveman utgångsläge är** opt-in** . Med komprimering på (`enabled: true`, huvudväxeln på sidan Kompressionsinställningar), slå på den med `cavemanOutputMode.enabled`; `intensity` väljer `lite`, `full` eller `ultra`:
 
@@ -480,7 +486,7 @@ I instrumentpanelen:** Kompressionskontext → Kompressionsinställningar** (`/d
 
 Back-compat: medan `outputStyles` är tom, mappas den äldre `cavemanOutputMode.enabled` -inställningen till `terse-prose` vid `cavemanOutputMode.intensity`. Blocket börjar sedan med `[OmniRoute Output Styles]` markören, där den äldre `applyCavemanOutputMode()` injektorn skrev `[OmniRoute Caveman Output Mode]`. Under markören matchar texten den äldre injektionen i en, pt-BR, es, de, fr, it, ru, id och vi; i ja och zh har det ett extra mellanslag före gränssatssatsen. `terse-prose` översätts till pt-BR, es, de, fr, it, ru, zh, ja, id och vi, så en begäran vars lösta språk är `hu` får den engelska texten där den äldre injektorn använde sin ungerska.
 
-Val av utdatastil (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): med `languageConfig.enabled` på, samplar `autoDetect` det senaste användarmeddelandet i begärans `messages` array som har text (stränginnehåll eller `text` för dess innehållsdelar) och kör Caveman-motorns detektor (`detectCompressionLanguage()`) på den. Detektorn returnerar `zh` för text med Han-tecken och ingen kana; annars returnerar den den av `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` och `id` som har flest ledtrådsmatchningar, och `en` när ingen matchar — -text den inte kan klassificera får engelska, aldrig `defaultLanguage`, och `vi` upptäcks aldrig även om stilarna skickas med `vi`. En Responses API body behåller sina varv i `input`, som inte samplas, så den får `defaultLanguage`, sedan engelska. När inget användarmeddelande i `messages` har text, eller med `autoDetect` avstängt, gäller `defaultLanguage`, sedan engelska. Med `languageConfig.enabled` av, är språket engelska — såvida inte en kompressionskombination gäller för begäran (en kombination som tilldelats förfrågans routingkombination, eller standardkompressionskombinationen chatCore faller tillbaka till för den inbyggda staplade pipelinen): applicering av en kombination aktiverar `languageConfig.enabled` för den begäran och ställer in värdet `defaultLanguage` från den ena (save it is) av kombons paket, annars kombons första paket, som är standard till `en`), medan den sparade `autoDetect` (på som standard) fortfarande gäller. Caveman-inmatningsmotorn väljer sitt regelpaketspråk annorlunda — per textdel och, med autodetektering avstängd, gated på `enabledPacks`.
+Val av utdatastil (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): med `languageConfig.enabled` på, samplar `autoDetect` det senaste användarmeddelandet i begärans `messages` array som har text (stränginnehåll eller `text` för dess innehållsdelar) och kör Caveman-motorns detektor (`detectCompressionLanguage()`) på den. Detektorn returnerar `zh` för text med Han-tecken och ingen kana; annars returnerar den den av `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` och `id` som har flest ledtrådsmatchningar, och `en` när ingen matchar — -text den inte kan klassificera får engelska, aldrig `defaultLanguage`, och `vi` upptäcks aldrig även om stilarna skickas med `vi`. En Responses API body behåller sina varv i `input`, som inte samplas, så den får `defaultLanguage`, sedan engelska. När inget användarmeddelande i `messages` har text, eller med `autoDetect` avstängt, gäller `defaultLanguage`, sedan engelska. Med `languageConfig.enabled` av, är språket engelska — såvida inte en kompressionskombination gäller för begäran (en kombination som tilldelats förfrågans routingkombination, eller standardkompressionskombinationen chatCore faller tillbaka till för den inbyggda staplade pipelinen): applicering av en kombination aktiverar `languageConfig.enabled` för den begäran och ställer in värdet `defaultLanguage` från den ena (save it is) av kombons paket, annars kombons första paket, som är standard på `en`), medan den sparade `autoDetect` (på som standard) fortfarande gäller. Caveman-inmatningsmotorn väljer sitt regelpaketspråk annorlunda — per textdel och, med autodetektering avstängd, gated på `enabledPacks`.
 
 Stilen × språkmatrisen är fäst av `tests/unit/compression/output-styles-i18n-matrix.test.ts`: varje katalogstil behöver en post i testets `BASELINE_LANGUAGES`; en stil som inte är lokalstyrd måste skicka en pt-BR-översättning (den lokalstyrda `terse-cjk` är undantagen från denna regel) såvida den inte är listad i `KNOWN_ENGLISH_ONLY`, som endast kan innehålla stilar utan översättning alls — en listad stil som har någon översättning misslyckas i testet; och en stil misslyckas i testet när den tappar ett språk som dess `BASELINE_LANGUAGES` -post listar. För att lägga till en stil, se [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
@@ -496,13 +502,13 @@ Stilen × språkmatrisen är fäst av `tests/unit/compression/output-styles-i18n
 
 Efter att en strategi matchar, även en som inte sparar något, prövas inte de senare strategierna. När matchningsstrategin inte sparar några uppskattade tokens (längd ÷ 4, avrundat uppåt) — till exempel en kodliknande fil på 25 rader eller färre, eller en JSON array över 2 000 tecken med 7 objekt eller färre — behåller den aggressiva `compressToolResult()` det ursprungliga verktygsresultatet: båda anroparna (`compressAggressive()` och `compressAnthropicToolResultBlock()` är stilla under `saved` ) returnerar den strategins resultat. Verktygsresultatsteget är inte sista ordet: motorns reservsammanfattning kan fortfarande förkorta ett `tool` eller `function` meddelande längre än 8 192 tecken (`maxTokensPerMessage`, 2 048, gånger 4).
 
-#### När ska användas
+#### När du ska använda
 
 Verktygsresultatkompression är steg 1 i den aggressiva motorn (`compressAggressive()` i `open-sse/services/compression/aggressive.ts`), så den körs i aggressivt läge och i ett `aggressive` steg i en staplad pipeline. Den komprimerar `tool` och `function` meddelanden i OpenAI-form och texten inuti Anthropic `tool_result` blocken. Varje strategi har sin egen switch under `aggressive.toolStrategies`, allt på som standard. I instrumentpanelen finns omkopplarna på Caveman-sidan** Avancerad** visa medan komprimering är på och standardläget är Aggressivt.
 
 ### Staplad rörledning
 
-Det staplade läget körs** flera motorer i följd** — vanligtvis RTK först (60-90 % besparing på verktygsutgång), sedan Caveman på den återstående texten (~ 46 % ingångsbesparing). Sammansatt, det är** 78–95 % kvalificerat intervall** (se Upstream Savings Math ovan): `1 - (1 - 0.60..0.90) × (1 - 0.46)` är i genomsnitt ≈ 89%.
+Det staplade läget körs** flera motorer i följd** — vanligtvis RTK först (60-90 % besparing på verktygsutmatning), sedan Caveman på den återstående texten (~ 46 % ingångsbesparing). Sammansatt, det är** 78–95 % kvalificerat intervall** (se Upstream Savings Math ovan): `1 - (1 - 0.60..0.90) × (1 - 0.46)` är i genomsnitt ≈ 89%.
 
 #### Hur det fungerar
 
@@ -513,7 +519,7 @@ Input (1000 tokens)
   → Output (108 tokens, ~89% savings)
 ```
 
-#### När ska användas
+#### När du ska använda
 
 Använd staplat läge för:
 

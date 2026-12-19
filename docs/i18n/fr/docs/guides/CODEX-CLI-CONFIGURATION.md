@@ -491,6 +491,8 @@ Discussions connexes : [#7126](https://github.com/cheaper-inference/OmniRoute/d
 
 > Renommé en #7274 à partir du `codexSessionAffinityTtlMs` réservé au Codex. La clé héritée est toujours acceptée comme alias en lecture seule ; les nouvelles configurations devraient utiliser `sessionAffinityTtlMs`. L'affinité s'applique désormais à** n'importe lequel** fournisseur une fois que le TTL est supérieur `0`, non seulement Codex — voit l'affinité de session [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) →.
 
+> **Qoder et d'autres fournisseurs.** Le paramètre est global et le code PIN est conservé par fournisseur, donc un TTL supérieur `0` conserve également un compte Qoder pour une session. OmniRoute récupère la clé de session d'un en-tête de session (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), du corps (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), ou bien d'un hachage du premier message utilisateur. Avec le TTL sur `0` (la valeur par défaut), un combo peut envoyer chaque tour vers un compte Qoder différent, et un tour qui se déplace vers un autre compte perd le cache d'invite du premier. Sur le transport PAT OmniRoute démarre un nouveau processus `qodercli` pour chaque requête, donc l'affinité conserve le compte mais pas une session client Qoder. Voir [Qoder dans le Guide des fournisseurs](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
+
 **Qu'est-ce qui casse quand il reste à 0**
 
 Chaque tour d'une conversation Codex à plusieurs tours est acheminé indépendamment par la stratégie de combo active et peut atterrir sur un** compte différent par tour** . Cela interrompt la continuité de la session en amont/du cache d'invite. OmniRoute consulte uniquement les en-têtes de session Codex (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) et les champs de corps tels que `prompt_cache_key` / `session_id` lorsque le TTL est supérieur à `0` (`extractSessionAffinityKey` in `src/sse/services/auth.ts`).
@@ -513,7 +515,7 @@ L'adhésion est délibérée : la désactivation de l'affinité favorise l'équ
 
 **Qu'est-ce qui casse par défaut**
 
-Un raisonnement / tour d'outil Codex qui reste silencieux plus de 10 minutes avec** pas de véritable morceau en amont** est fermé de force par le chien de garde inactif SSE (`open-sse/utils/stream.ts`). Le client voit souvent une connexion nue abandonner la correspondance — « arrêtée automatiquement sans aucune notification ».
+Un raisonnement/tour d'outil Codex qui reste silencieux plus de 10 minutes avec** pas de véritable morceau en amont** est fermé de force par le chien de garde inactif SSE (`open-sse/utils/stream.ts`). Le client voit souvent une connexion nue abandonner la correspondance — « arrêtée automatiquement sans aucune notification ».
 
 Détail critique : SSE synthétique de OmniRoute** le rythme cardiaque ne se réinitialise pas** l'horloge inactive. Seul un véritable morceau de corps en amont met à jour `lastChunkTime`. Du point de vue du chien de garde, un modèle silencieux qui « réfléchit » encore semble identique à un modèle en amont bloqué.
 

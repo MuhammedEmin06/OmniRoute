@@ -476,7 +476,7 @@ scripts/
 
 موجودی دروازه و خط مشی ها: [QUALITY_GATES.md](QUALITY_GATES.md).
 
-## پیکربندی نسخه `config/` — و وضعیت دروازه
+## `config/` — نسخه پیکربندی و وضعیت دروازه
 
 | مسیر                                     | هدف                                                                                           |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | سرکوبهای منجمد ESLint توسط `npm run lint` اعمال میشود                                         |
 | `quality/gate-manifest.json`             | مانیفست دروازه توسط `scripts/quality/gate-manifest.mjs` بررسی شد                              |
 | `quality/vitest-exclusions.json`         | موجودی قرنطینه برای `vitest.quarantine.config.ts`                                             |
-| `quality/skill-templates/`               | الگوهای متعارف SKILL.md توسط `scripts/quality/check-skill-contract.mjs` بررسی شده است         |
 | `quality/release-acceptance.schema.json` | طرح شواهد انتشار-پذیرش — ببینید [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)  |
 | `release/`                               | تطبیقهای تغییرات و مانیفست بومی wreq-js، فهرست مجوزها و اعلامیهها                             |
 

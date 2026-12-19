@@ -481,7 +481,7 @@ Ikkita OmniRoute sukut bo'yicha ko'p soatlik Codex CLI seanslarini jimgina sabot
 | Alomat                                                                                                  | Mumkin sabab                                                                          | Tugma                    |
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------ |
 | Seans hisoblarni almashtirishni davom ettiradi / burilishlar orasida tezkor kesh uzluksizligi yo'qoladi | Seansga yaqinlik TTL `0` (o‘chirilgan)                                                | `sessionAffinityTtlMs`   |
-| Ulanish o'rta hisobda uzilib qoladi va mijozga murojaat qilmaydi                                        | 10 daqiqadan so‘ng yuqori oqim bo‘laklarisiz oqim bo‘sh kuzatuvchisi ishga tushirildi | `STREAM_IDLE_TIMEOUT_MS` |
+| Ulanish o'rta hisobda uzilib qoladi va mijozga hech qanday so'rov yuborilmaydi                          | 10 daqiqadan so‘ng yuqori oqim bo‘laklarisiz oqim bo‘sh kuzatuvchisi ishga tushirildi | `STREAM_IDLE_TIMEOUT_MS` |
 
 Tegishli munozaralar: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (uzoq vazifa tushishi), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (nega yaqinlik sukut bo'yicha o'chirilgan). Kuzatuv: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
@@ -495,6 +495,8 @@ Tegishli munozaralar: [#7126](https://github.com/cheaper-inference/OmniRoute/dis
 - Yoki `sessionAffinityTtlMs` bilan PATCH sozlamalari** millisekundlar** (Zod diapazoni `0`–`86_400_000`, ya'ni 24 soatgacha)
 
 > Faqat Kodeks `codexSessionAffinityTtlMs` dan #7274 bilan qayta nomlandi. Eski kalit hali ham faqat o'qish uchun taxallus sifatida qabul qilinadi; yangi konfiguratsiyalar `sessionAffinityTtlMs` foydalanishi kerak. Yaqinlik endi tegishli** har qanday** provayder bir marta TTL yuqorida `0`, emas, balki faqat Codex — qarang [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Sessiya yaqinligi.
+
+> **Qoder va boshqa provayderlar.** Sozlama global va pin har bir provayderda saqlanadi, shuning uchun `0` dan yuqori TTL ham bir seans uchun bitta Qoder hisobini saqlaydi. OmniRoute sessiya kalitini sessiya sarlavhasidan (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), tanadan (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) yoki birinchi foydalanuvchi xabarining xeshidan oladi. TTL at `0` (standart) bilan kombinatsiya har bir burilishni boshqa Qoder hisobiga yuborishi mumkin va boshqa hisobga o'tgan burilish birinchisining tezkor keshini yo'qotadi. PAT transportida OmniRoute har bir so'rov uchun yangi `qodercli` jarayonini boshlaydi, shuning uchun affinity hisobni saqlaydi, lekin Qoder mijoz seansi emas. [Provayderlar qo'llanmasida Qoder](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport) ga qarang.
 
 **0 da qolganda nima buziladi**
 
@@ -512,7 +514,7 @@ TTL ni o'rnating** vazifaning kutilgan devor soati uzunligidan yuqori** (UI maks
 
 Ro'yxatdan o'tish qasddan qilingan: affinityni o'chirib qo'yish hisoblar bo'ylab yuk balansini qo'llab-quvvatlaydi; uni yoqish, bitta uzoq agent seansi uchun uzluksizlikni ta'minlaydi. Bu qo'llanma** emas** uzoq Codex vazifalarini bajaradigan standart — operatorlarini o'zgartirish uchun ro'yxatdan o'tish kerak.
 
-### 2. Stream bo'sh vaqt tugashi — sokin fikrlash navbatlarini o'ldirmang
+### 2. Stream idle timeout — sokin fikrlash navbatlarini o'ldirmang
 
 **Standart:** `STREAM_IDLE_TIMEOUT_MS = 600000` (10 daqiqa). O'rnatilmaganda `REQUEST_TIMEOUT_MS` dan meros bo'lib qoladi; umumiy bazaviy chiziq ham 600000. Qarang: [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Timeouts.
 

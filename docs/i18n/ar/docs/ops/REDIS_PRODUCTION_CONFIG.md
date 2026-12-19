@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. إعدادات الإنشاء Docker
 
-المنتج يؤلف (`docker-compose.prod.yml`) يستخدم `redis:8.6.2-alpine`. يضيف:
+المنتج يؤلف (`docker-compose.prod.yml`) يستخدم `redis:8.8.5-alpine`. يضيف:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | مصادقة ذاكرة التخزين المؤقت — Redis→SQLite الاحتياطي                |
 | `src/lib/quota/redisQuotaStore.ts` | عميل Redis منفصل لمخزن الحصص الاختياري                              |
 | `src/lib/quota/storeFactory.ts`    | التبديل بين برامج تشغيل الحصص `sqlite` و `redis`                    |
-| `docker-compose.prod.yml`          | حاوية Prod Redis (صورة `redis:8.6.2-alpine`)                        |
+| `docker-compose.prod.yml`          | حاوية Prod Redis (صورة `redis:8.8.5-alpine`)                        |
 | `.env.example`                     | وثائق Redis env vars                                                |
 | `src/app/api/local/redis/`         | طرق API لتنسيق حاوية التطوير                                        |
 | `bin/cli/commands/redis.mjs`       | أوامر CLI لتنسيق حاوية التطوير                                      |

@@ -67,60 +67,54 @@ OmniRoute/
 
 ---
 
-## 3. `src/` — Εφαρμογή Next.js
+## 3. Εφαρμογή `src/` — Next.js
 
 ```
 src/
-├── app/                  Σελίδες App Router + διαδρομές API
-├── lib/                  Βασικές βιβλιοθήκες (DB, auth, OAuth, skills, memory, …)
-├── domain/               Καθαρό επίπεδο domain (πολιτική, εφεδρική λειτουργία, κόστος, αποκλεισμός, …)
-├── server/               Μονάδες αποκλειστικά για τον server (authz, cors, auth)
-├── shared/               Τύποι, σταθερές, επικύρωση, συμβάσεις, βοηθητικά (ασφαλή μεταξύ ορίων)
-├── mitm/                 Βοηθητικά proxy man-in-the-middle για ενσωμάτωση CLI
-├── models/               Μεταδεδομένα / ψευδώνυμα τοπικών μοντέλων
-├── sse/                  Legacy χειριστές SSE που εξακολουθούν να βρίσκονται στο src/ (όχι στο open-sse/)
-├── store/                Stores κατάστασης στην πλευρά του client
-├── middleware/           Βοηθητικά middleware σε επίπεδο διαδρομής (όχι global middleware του Next.js)
-├── scripts/              Scripts εντός του δέντρου, με δυνατότητα εισαγωγής από κώδικα εφαρμογής
-├── types/                Ambient και κοινόχρηστοι τύποι TS
-├── i18n/                 Πακέτα τοπικοποίησης
-├── instrumentation.ts    Hook instrumentation του Next.js
+├── app/                  App Router pages + API routes
+├── lib/                  Core libraries (DB, auth, OAuth, skills, memory, …)
+├── domain/               Pure domain layer (policy, fallback, cost, lockout, …)
+├── server/               Server-only modules (authz, cors, auth)
+├── shared/               Types, constants, validation, contracts, utils (cross-boundary safe)
+├── mitm/                 Man-in-the-middle proxy helpers for CLI integration
+├── models/               Local model metadata / aliasing
+├── sse/                  Legacy SSE handlers that still live under src/ (not open-sse/)
+├── store/                Client-side state stores
+├── middleware/           Route-level middleware utilities (not Next.js global middleware)
+├── scripts/              In-tree scripts importable by app code
+├── types/                Ambient and shared TS types
+├── i18n/                 Locale bundles
+├── instrumentation.ts    Next.js instrumentation hook
 ├── instrumentation-node.ts
-└── proxy.ts              Βοηθητικό bootstrap proxy ανώτατου επιπέδου
+└── proxy.ts              Top-level proxy bootstrap helper
 ```
 
 ### 3.1 `src/app/` — App Router
 
-Το App Router εκθέτει τόσο το UI του dashboard όσο και το δημόσιο/διαχειριστικό HTTP API.
-**Δεν υπάρχει global middleware** — η παρεμβολή γίνεται ανά διαδρομή.
+Ο δρομολογητής εφαρμογών εκθέτει τόσο το ταμπλό UI όσο και το public/management HTTP API. Υπάρχει** κανένα παγκόσμιο ενδιάμεσο λογισμικό** Η αναχαίτιση — γίνεται ανά διαδρομή.
 
-Τμήματα ανώτατου επιπέδου κάτω από το `src/app/`:
+Τμήματα ανώτατου επιπέδου κάτω από `src/app/`:
 
-| Διαδρομή                                                                      | Σκοπός                                                  |
+| Μονοπάτι                                                                      | Σκοπός                                                  |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------- |
 | `api/`                                                                        | Όλες οι διαδρομές HTTP API (δείτε την ανάλυση παρακάτω) |
-| `a2a/`                                                                        | Endpoint A2A JSON-RPC 2.0 (`POST /a2a`)                 |
-| `.well-known/agent.json/`                                                     | Έγγραφο ανακάλυψης Agent Card του A2A                   |
-| `(dashboard)/`                                                                | UI dashboard (ομάδα διαδρομών, χωρίς πρόθεμα URL)       |
-| `auth/`, `login/`, `forgot-password/`, `callback/`                            | Ροές ελέγχου ταυτότητας                                 |
-| `landing/`                                                                    | Σελίδα marketing/προσγείωσης                            |
-| `docs/`                                                                       | Ενσωματωμένο πρόγραμμα προβολής τεκμηρίωσης API         |
-| `status/`, `maintenance/`, `offline/`                                         | Επιχειρησιακές σελίδες                                  |
+| `a2a/`                                                                        | Τελικό σημείο A2A JSON-RPC 2.0 (`POST /a2a`)            |
+| `.well-known/agent.json/`                                                     | Έγγραφο ανακάλυψης κάρτας πράκτορα A2A                  |
+| `(dashboard)/`                                                                | Ταμπλό UI (ομάδα διαδρομών, χωρίς πρόθεμα URL )         |
+| `auth/`, `login/`, `forgot-password/`, `callback/`                            | Auth ροές                                               |
+| `landing/`                                                                    | σελίδα Marketing/landing                                |
+| `docs/`                                                                       | Ενσωματωμένο πρόγραμμα προβολής εγγράφων API            |
+| `status/`, `maintenance/`, `offline/`                                         | Λειτουργικές σελίδες                                    |
 | `privacy/`, `terms/`                                                          | Νομικές σελίδες                                         |
-| `400/`, `401/`, `403/`, `408/`, `429/`, `500/`, `502/`, `503/`                | Στατικές σελίδες σφαλμάτων                              |
-| `error.tsx`, `global-error.tsx`, `not-found.tsx`, `forbidden/`, `loading.tsx` | Όρια σφαλμάτων/φόρτωσης του framework                   |
+| `400/`, `401/`, `403/`, `408/`, `429/`, `500/`, `502/`, `503/`                | Σελίδες στατικών σφαλμάτων                              |
+| `error.tsx`, `global-error.tsx`, `not-found.tsx`, `forbidden/`, `loading.tsx` | Όρια error/loading πλαισίου                             |
 | `layout.tsx`, `page.tsx`, `globals.css`, `manifest.ts`                        | Κέλυφος ρίζας                                           |
 
-#### 3.1.1 `src/app/(dashboard)/dashboard/` — Σελίδες UI
+#### 3.1.1 `src/app/(dashboard)/dashboard/` — UI σελίδες
 
-`agents`, `analytics`, `api-manager`, `audit`, `auto-combo`, `batch`, `cache`,
-`changelog`, `cli-tools`, `cloud-agents`, `combos`, `compression`, `context`,
-`costs`, `endpoint`, `health`, `limits`, `logs`, `memory`, `onboarding`,
-`playground`, `providers`, `search-tools`, `settings`, `skills`, `system`,
-`translator`, `usage`, `webhooks`, καθώς και τα `page.tsx`, `HomePageClient.tsx`,
-`BootstrapBanner.tsx` στη ρίζα.
+`agents`, `analytics`, `api-manager`, `audit`, `auto-combo`, `batch`, `cache`, `changelog`, `cli-tools`, `cloud-agents`, `combos`, `compression`, `costs`, `context`, `endpoint`, `health`, `limits`, `logs`, `memory`, `onboarding`, `playground`, `providers`, `search-tools`, `settings`, zq, `skills`, `system`, `translator`, `usage`, `webhooks`, συν ρίζα `page.tsx`, `HomePageClient.tsx`, `BootstrapBanner.tsx`.
 
-#### 3.1.2 `src/app/api/` — Ομάδες API ανώτατου επιπέδου
+#### 3.1.2 `src/app/api/` — Ομάδες API ανώτερου επιπέδου
 
 ```
 src/app/api/
@@ -173,144 +167,137 @@ src/app/api/
 ├── token-health/
 ├── translator/
 ├── tunnels/
-├── services/   Διαχείριση ενσωματωμένων υπηρεσιών (9router, cliproxy) — LOCAL_ONLY
+├── services/   Embedded service management (9router, cliproxy) — LOCAL_ONLY
 ├── upstream-proxy/
 ├── usage/
-├── v1/         Δημόσιο API συμβατό με το OpenAI
-├── v1beta/     Συμβατότητα τύπου Gemini
+├── v1/         OpenAI-compatible public API
+├── v1beta/     Gemini-style compat
 ├── version-manager/
 └── webhooks/
 ```
 
 #### 3.1.2a `src/app/api/services/` — Διαχείριση ενσωματωμένων υπηρεσιών
 
-Διαδρομές για την εγκατάσταση, την εκκίνηση, τη διακοπή και την παρακολούθηση των 9Router και CLIProxyAPI.
-Όλες οι διαδρομές ταξινομούνται ως **LOCAL_ONLY** (μόνο loopback, αυστηρός κανόνας #17), επειδή
-μπορούν να καλέσουν `npm install` και να δημιουργήσουν θυγατρικές διεργασίες.
+Διαδρομές για εγκατάσταση, εκκίνηση, διακοπή και παρακολούθηση του 9Δρομολογητή και CLIProxyAPI. Όλες οι διαδρομές είναι ταξινομημένες**LOCAL_ONLY** (μόνο loopback, σκληρός κανόνας #17) επειδή μπορούν να καλέσουν `npm install` και να δημιουργήσουν θυγατρικές διεργασίες.
 
 ```
 src/app/api/services/
 ├── 9router/
-│   ├── _lib.ts             βοηθητική συνάρτηση getOrInitSupervisor()
-│   ├── install/route.ts    POST — npm install μέσω execFile
+│   ├── _lib.ts             getOrInitSupervisor() helper
+│   ├── install/route.ts    POST — npm install via execFile
 │   ├── start/route.ts      POST — supervisor.start()
 │   ├── stop/route.ts       POST — supervisor.stop()
 │   ├── restart/route.ts    POST — supervisor.restart()
-│   ├── update/route.ts     POST — npm install νεότερης έκδοσης
-│   ├── rotate-key/route.ts POST — δημιουργία νέου API key + επανεκκίνηση
-│   ├── status/route.ts     GET  — ζωντανή κατάσταση + κατάσταση DB + μεταδεδομένα έκδοσης
-│   └── auto-start/route.ts POST — εναλλαγή της σημαίας auto_start
+│   ├── update/route.ts     POST — npm install newer version
+│   ├── rotate-key/route.ts POST — generate new API key + restart
+│   ├── status/route.ts     GET  — live + DB status + version metadata
+│   └── auto-start/route.ts POST — toggle auto_start flag
 ├── cliproxy/
-│   ├── _lib.ts             βοηθητική συνάρτηση getOrInitSupervisor()
+│   ├── _lib.ts             getOrInitSupervisor() helper
 │   ├── install/route.ts    POST — npm install
 │   ├── start/route.ts      POST — supervisor.start()
 │   ├── stop/route.ts       POST — supervisor.stop()
 │   ├── restart/route.ts    POST — supervisor.restart()
-│   ├── update/route.ts     POST — npm install νεότερης έκδοσης
-│   ├── status/route.ts     GET  — ζωντανή κατάσταση + κατάσταση DB + μεταδεδομένα έκδοσης
-│   └── auto-start/route.ts POST — εναλλαγή της σημαίας auto_start
+│   ├── update/route.ts     POST — npm install newer version
+│   ├── status/route.ts     GET  — live + DB status + version metadata
+│   └── auto-start/route.ts POST — toggle auto_start flag
 └── [name]/
-    └── logs/route.ts       GET  — ροή αρχείου καταγραφής SSE (κοινόχρηστη από όλες τις υπηρεσίες)
+    └── logs/route.ts       GET  — SSE log tail (shared by all services)
 ```
 
-Αντίστοιχο περιβάλλον εργασίας του dashboard:
-`src/app/(dashboard)/dashboard/providers/services/` — σελίδα με δύο καρτέλες (CLIProxyAPI + 9Router).
-Αντίστροφος διακομιστής μεσολάβησης για το ενσωματωμένο περιβάλλον εργασίας του 9Router:
-`src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts`
+Αντίστοιχο ταμπλό UI: `src/app/(dashboard)/dashboard/providers/services/` — σελίδα δύο καρτελών (CLIProxyAPI + 9Router). Αντίστροφος διακομιστής μεσολάβησης για ενσωματωμένο δρομολογητή 9 UI: `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts`
 
-Αναλυτική παρουσίαση: `docs/frameworks/EMBEDDED-SERVICES.md`
+Βαθιά κατάδυση: `docs/frameworks/EMBEDDED-SERVICES.md`
 
-#### 3.1.3 `src/app/api/v1/` — δημόσιο API συμβατό με το OpenAI
+#### 3.1.3 `src/app/api/v1/` — δημόσιο API συμβατό με OpenAI
 
 ```
 v1/
-├── accounts/[id]/                       αναζήτηση λογαριασμού
-├── agents/tasks/[id]/, agents/tasks/    τελικά σημεία εργασιών τύπου A2A
-├── api/                                 εσωτερικές βοηθητικές συναρτήσεις API που εκτίθενται μέσω του v1/api
+├── accounts/[id]/                       account lookup
+├── agents/tasks/[id]/, agents/tasks/    A2A-flavored task endpoints
+├── api/                                 internal API helpers exposed under v1/api
 ├── audio/{speech, transcriptions}/      TTS + STT
 ├── batches/[id]/{cancel}, batches/      OpenAI Batches API
-├── chat/completions/                    Chat Completions (το κύριο τελικό σημείο)
-├── completions/                         παλαιότερες συμπληρώσεις κειμένου
+├── chat/completions/                    Chat Completions (the main endpoint)
+├── completions/                         Legacy text completions
 ├── embeddings/                          Embeddings
 ├── files/[id]/, files/                  Files API
-├── _helpers/                            κοινόχρηστες βοηθητικές συναρτήσεις διαδρομών (χωρίς δημόσιο URL)
-├── images/{edits, generations}/         δημιουργία + επεξεργασία εικόνων
-├── issues/                              βοηθητικά τελικά σημεία διαλογής
-├── management/{proxies}/                διαδρομές εμβέλειας διαχείρισης μέσα στο v1
-├── messages/{count_tokens}/             συμβατότητα μηνυμάτων τύπου Anthropic
-├── models/                              καταχώριση μοντέλων (`route.ts`, `catalog.ts`)
-├── moderations/                         εποπτεία
-├── music/                               δημιουργία μουσικής
-├── providers/[provider]/                λειτουργίες ανά πάροχο
-├── quotas/{check}                       έλεγχοι ποσοστώσεων
-├── registered-keys/                     διαχείριση καταχωρισμένων κλειδιών
-├── rerank/                              ανακατάταξη
+├── _helpers/                            Shared route helpers (no public URL)
+├── images/{edits, generations}/         Image gen + edit
+├── issues/                              Triage helper endpoints
+├── management/{proxies}/                Management-scoped routes inside v1
+├── messages/{count_tokens}/             Anthropic-style messages compat
+├── models/                              Model listing (`route.ts`, `catalog.ts`)
+├── moderations/                         Moderation
+├── music/                               Music gen
+├── providers/[provider]/                Per-provider operations
+├── quotas/{check}                       Quota probes
+├── registered-keys/                     Registered key admin
+├── rerank/                              Reranking
 ├── responses/[...path]/                 OpenAI Responses API (catch-all)
-├── search/                              αναζήτηση στον ιστό
-├── videos/                              δημιουργία βίντεο
-├── ws/                                  γέφυρα WebSocket
-└── route.ts                             χειριστής ευρετηρίου
+├── search/                              Web search
+├── videos/                              Video gen
+├── ws/                                  WebSocket bridge
+└── route.ts                             Index handler
 ```
 
 Κάθε αρχείο διαδρομής ακολουθεί το ίδιο μοτίβο:
 
 ```
-Διαδρομή → προέλεγχος CORS → επικύρωση σώματος με Zod → προαιρετικός έλεγχος ταυτότητας
-          → επιβολή πολιτικής κλειδιού API → ανάθεση στον χειριστή (open-sse)
+Route → CORS preflight → Zod body validation → optional auth
+      → API key policy enforcement → handler delegation (open-sse)
 ```
 
-Το `v1beta/` είναι η επιφάνεια συμβατότητας τύπου Gemini (ένα λεπτό περιτύλιγμα που μεταφράζει στη
-ίδια διοχέτευση `open-sse/handlers/`).
+`v1beta/` είναι η συμβατή επιφάνεια τύπου Gemini (ένα λεπτό περιτύλιγμα που μεταφράζεται στον ίδιο αγωγό `open-sse/handlers/` ).
 
-### 3.2 `src/lib/` — Βασικές βιβλιοθήκες
+### 3.2 Βιβλιοθήκες `src/lib/` — Core
 
-Να εισάγετε πάντα δεδομένα, συγχρονισμό, OAuth, δεξιότητες, μνήμη κ.λπ. μέσω αυτών των
-μονάδων. Ο πίνακας ομαδοποιεί τους πραγματικούς καταλόγους και τα αξιοσημείωτα αρχεία ανώτατου επιπέδου.
+Πάντα να εισάγετε δεδομένα, συγχρονισμό, OAuth, δεξιότητες, μνήμη κ.λπ. μέσω αυτών των λειτουργικών μονάδων. Ο πίνακας ομαδοποιεί τους πραγματικούς καταλόγους και τα αξιοσημείωτα αρχεία ανώτατου επιπέδου.
 
-| Module            | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a2a/`            | Διακομιστής πρωτοκόλλου A2A: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 δεξιότητες: ανάλυση κόστους, αναφορά υγείας, ανακάλυψη παρόχων, διαχείριση ποσοστώσεων, έξυπνη δρομολόγηση, `list-capabilities`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `acp/`            | Agent-Control-Protocol: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `api/`            | Βοηθητικά εσωτερικού API: `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `auth/`           | `managementPassword.ts` (επαναφορά / κατακερματισμός κωδικού πρόσβασης)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `batches/`        | Υπηρεσία OpenAI Batches API (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `catalog/`        | Συγχρονισμός καταλόγου OpenRouter (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `cloudAgent/`     | Μητρώο cloud agent: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `combos/`         | Βοηθητικά επίλυσης combo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `compliance/`     | Έλεγχος + έλεγχος παρόχου: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `config/`         | Συνδετική λογική διαμόρφωσης χρόνου εκτέλεσης                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `db/`             | Θεματικές μονάδες SQLite (βλ. §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `display/`        | Βοηθητικά UI/εμφάνισης που χρησιμοποιούνται από τις αποκρίσεις API                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `embeddings/`     | Μητρώο υπηρεσιών embeddings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `env/`            | Φόρτωση Env + ενδοσκόπηση                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `evals/`          | Περιβάλλον εκτέλεσης αξιολογήσεων                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `guardrails/`     | `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`, `registry.ts`, `base.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `jobs/`           | Εργασίες παρασκηνίου (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `memory/`         | Μόνιμη μνήμη: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `oauth/`          | Modules παρόχων OAuth/εισαγωγής (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, `zed`, καθώς και `services/`, `utils/` και `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                                             |
-| `plugins/`        | Φορτωτής προσθηκών (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `providerModels/` | Διαχείριση κύκλου ζωής μοντέλων: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `providers/`      | Βοηθητικά στοιχεία παρόχων: `catalog.ts`, `validation.ts`, `imageValidation.ts`, `claudeExtraUsage.ts`, `codexConnectionDefaults.ts`, `codexFastTier.ts`, `webCookieAuth.ts`, `managedAvailableModels.ts`, `requestDefaults.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `resilience/`     | `settings.ts` — ρυθμίσεις για τον διακόπτη κυκλώματος, την περίοδο ψύξης και το κλείδωμα                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `runtime/`        | Εντοπισμός δυνατοτήτων χρόνου εκτέλεσης                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `services/`       | Πλαίσιο ενσωματωμένων υπηρεσιών: `ServiceSupervisor.ts` (γενικός επόπτης θυγατρικών διεργασιών με κλείδωμα λειτουργιών, κυκλικό buffer και έλεγχο εύρυθμης λειτουργίας), `bootstrap.ts` (καταχώριση σε επίπεδο διεργασίας και αυτόματη εκκίνηση), `registry.ts` (αντιστοίχιση εργαλείων → εποπτών), `apiKey.ts` (χώρος αποθήκευσης κλειδιών AES-256-GCM), `modelSync.ts` (περιοδικός συγχρονισμός μοντέλων), `ringBuffer.ts` (κυκλικό buffer αρχείων καταγραφής 5 MB), `healthCheck.ts` (έλεγχος εύρυθμης λειτουργίας HTTP), `types.ts`, `embedWsProxy.ts` (διακομιστής μεσολάβησης WebSocket), `installers/{ninerouter,cliproxy}.ts`. Δείτε το `docs/frameworks/EMBEDDED-SERVICES.md`                                            |
-| `agentSkills/`    | Κατάλογος και γεννήτρια δεξιοτήτων πρακτόρων: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → εγγράφει το `skills/{id}/SKILL.md`), `openapiParser.ts` (εξάγει REST endpoints από την προδιαγραφή OpenAPI), `cliRegistryParser.ts` (εξάγει υποεντολές CLI από το bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Χρησιμοποιείται από διαδρομές REST (`/api/agent-skills/*`), εργαλεία MCP (`omniroute_agent_skills_*`) και τη δεξιότητα A2A `list-capabilities`. Δείτε το [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Πλαίσιο δεξιοτήτων: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, καθώς και το `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `spend/`          | `batchWriter.ts` (buffer εγγραφής με καθυστερημένη εγγραφή)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `sync/`           | `bundle.ts`, `tokens.ts` (Συγχρονισμός Cloud)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `system/`         | Βοηθητικά στοιχεία επιπέδου συστήματος                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `translator/`     | Διασύνδεση μεταφραστή ανώτατου επιπέδου (αναθέτει εργασίες στο `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `usage/`          | Καταγραφή χρήσης: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `versionManager/` | Αυτόματη ενημέρωση + manifest εκδόσεων                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `ws/`             | Γέφυρα WebSocket                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `zed-oauth/`      | Ροή OAuth για τον επεξεργαστή Zed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Μονάδα μέτρησης   | Σκοπός                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `a2a/`            | Διακομιστής πρωτοκόλλου A2A : `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 δεξιότητες: ανάλυση κόστους, αναφορά υγείας, ανακάλυψη παρόχου, διαχείριση ορίων, έξυπνη δρομολόγηση, λίστα-δυνατότητες)                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `acp/`            | Agent-Control-Protocol: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `api/`            | Εσωτερικοί βοηθοί API : `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `auth/`           | `managementPassword.ts` (επαναφορά κωδικού πρόσβασης / κατακερματισμός)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `batches/`        | OpenAI Παρτίδες υπηρεσία API (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `catalog/`        | Συγχρονισμός καταλόγου OpenRouter (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `cloudAgent/`     | Μητρώο πρακτόρων cloud: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `combos/`         | Βοηθοί σύνθετης ανάλυσης                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `compliance/`     | Έλεγχος + έλεγχος παρόχου: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `config/`         | Κόλλα ρύθμισης χρόνου εκτέλεσης                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `db/`             | λειτουργικές μονάδες τομέα SQLite (βλ. §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `display/`        | βοηθοί UI/display που χρησιμοποιούνται από αποκρίσεις API                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `embeddings/`     | Μητρώο υπηρεσίας ενσωμάτωσης                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `env/`            | Env loading + introspection                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `evals/`          | Εκτιμώμενος χρόνος εκτέλεσης                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `guardrails/`     | `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`, `registry.ts`, `base.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `jobs/`           | Εργασίες στο παρασκήνιο (`autoUpdate.ts`,…)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `memory/`         | Μόνιμη μνήμη: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `oauth/`          | Ενότητες παρόχου OAuth/import (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, zq, `zed`, συν `services/`, `utils/` και `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                         |
+| `plugins/`        | Φορτωτής προσθηκών (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `providerModels/` | Κύκλος ζωής διαχειριζόμενου μοντέλου: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `providers/`      | Βοηθοί παρόχων: `catalog.ts`, `validation.ts`, `imageValidation.ts`, `claudeExtraUsage.ts`, `codexConnectionDefaults.ts`, `codexFastTier.ts`, `webCookieAuth.ts`, `managedAvailableModels.ts`, `requestDefaults.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `resilience/`     | Ρυθμίσεις `settings.ts` — για αυτόματο διακόπτη, ψύξη, κλείδωμα                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `runtime/`        | Ανίχνευση χαρακτηριστικών χρόνου εκτέλεσης                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `services/`       | Πλαίσιο ενσωματωμένων υπηρεσιών: `ServiceSupervisor.ts` (γενικός επόπτης παιδικής διεργασίας με κλείδωμα λειτουργίας, buffer δακτυλίου, έλεγχος υγείας), `bootstrap.ts` (εγγραφή σε επίπεδο διαδικασίας και αυτόματη εκκίνηση), `registry.ts` (εργαλείο → χάρτης επόπτη), `apiKey.ts` (κατάστημα κλειδιών AES-256-GCM ), `modelSync.ts` (περιοδικός συγχρονισμός μοντέλου), `ringBuffer.ts` (5 MB κυκλικό αρχείο καταγραφής, `healthCheck.ts` `embedWsProxy.ts`, (HTTP WebSocket ), `types.ts` `installers/{ninerouter,cliproxy}.ts` Δείτε `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                         |
+| `agentSkills/`    | Γεννήτρια + καταλόγου Agent Skills: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → γράφει `skills/{id}/SKILL.md`), `openapiParser.ts` (εξάγει τα τελικά σημεία REST από την προδιαγραφή OpenAPI ), `cliRegistryParser.ts` (εξάγει τις υποεντολές CLI από bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, GenerateBodySchema, SkillCoverageSchema, ListQuerySchema `types.ts` AgentSkill, SkillCoverage, SkillMarkdownGeneratorReport. Καταναλώνεται από διαδρομές REST (`/api/agent-skills/*`), εργαλεία MCP (`omniroute_agent_skills_*`) και A2A skill `list-capabilities`. Δείτε [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
+| `skills/`         | Πλαίσιο δεξιοτήτων: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `spend/`          | `batchWriter.ts` (buffer εγγραφής)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `system/`         | Βοηθοί σε επίπεδο συστήματος                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `translator/`     | Κόλλα μεταφραστή ανώτατου επιπέδου (αντιπροσωπεύει σε `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `usage/`          | Λογιστική χρήσης: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `versionManager/` | Αυτόματη ενημέρωση μανιφέστου έκδοσης +                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `ws/`             | γέφυρα WebSocket                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `zed-oauth/`      | πρόγραμμα επεξεργασίας Zed ροή OAuth                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 Αρχεία ανώτατου επιπέδου στο `src/lib/`:
 
-- Το παλιό barrel `localDb.ts` καταργήθηκε — οι καταναλωτές εισάγουν απευθείας συγκεκριμένα modules `src/lib/db/*`.
+- Η παλιά κάννη `localDb.ts` αφαιρέθηκε. Οι καταναλωτές — εισάγουν απευθείας συγκεκριμένες μονάδες `src/lib/db/*`.
 - `proxyHealth.ts`, `proxyLogger.ts`, `tokenHealthCheck.ts`, `localHealthCheck.ts`
 - `apiBridgeServer.ts`, `cacheLayer.ts`, `semanticCache.ts`, `settingsCache.ts`
 - `cloudSync.ts`, `initCloudSync.ts`
@@ -324,272 +311,173 @@ v1/
 
 #### 3.2.1 `src/lib/db/`
 
-Singleton βάση δεδομένων SQLite (`getDbInstance()` στο `core.ts`, καταγραφή WAL).
-**Μην γράφετε ποτέ ακατέργαστο SQL σε routes ή handlers** — χρησιμοποιήστε αυτά τα modules.
+Βάση δεδομένων Singleton SQLite (`getDbInstance()` σε `core.ts`, WAL journaling).** Ποτέ μην γράφετε raw SQL σε διαδρομές ή χειριστές** — περάσουν από αυτές τις ενότητες.
 
-![Επισκόπηση σχήματος βάσης δεδομένων (επιλεγμένοι βασικοί πίνακες)](../diagrams/exported/db-schema-overview.svg)
+![Database schema overview (selected core tables)](../diagrams/exported/db-schema-overview.svg)
 
 > Πηγή: [diagrams/db-schema-overview.mmd](../diagrams/db-schema-overview.mmd)
 
-Modules τομέων (καθένα διαχειρίζεται έναν ή περισσότερους πίνακες): `apiKeys.ts`, `backup.ts`,
-`batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`,
-`commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`,
-`compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`,
-`contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`,
-`detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`,
-`healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`,
-`modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`,
-`providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`,
-`readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`,
-`sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`,
-`syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
-`webhooks.ts`.
+Domain modules (each owns one or more tables): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-Το `migrations/` περιέχει 168 αρχεία `.sql` με εκδόσεις (ειδωλοδύναμα, συναλλακτικά) και
-εκτελείται από το `migrationRunner.ts` κατά την εκκίνηση.
+`migrations/` περιέχει 168 εκδόσεις `.sql` αρχεία (idempotent, συναλλακτικά) και εκτελείται από `migrationRunner.ts` κατά την εκκίνηση.
 
-Πίνακες που δημιουργούνται σε όλες τις migrations (123 συνολικά):
+Πίνακες που δημιουργήθηκαν σε όλες τις μετεγκαταστάσεις (123 συνολικά):
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`,
-`combo_adaptation_state`, `combos`, `command_code_auth_sessions`,
-`compression_analytics`, `compression_cache_stats`,
-`compression_combo_assignments`, `compression_combos`, `context_handoffs`,
-`daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`,
-`domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`,
-`eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`,
-`key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`,
-`provider_connections`, `provider_key_limits`, `provider_nodes`,
-`proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`,
-`reasoning_cache`, `registered_keys`, `request_detail_logs`,
-`routing_decisions`, `semantic_cache`, `session_account_affinity`,
-`skill_executions`, `skills`, `sync_tokens`, `tier_assignments`,
-`tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`,
-`webhooks` (καθώς και εικονικοί πίνακες FTS5 για αναζήτηση μνήμης).
+`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache` `registered_keys` `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens` `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (συν εικονικοί πίνακες FTS5 για αναζήτηση μνήμης).
 
 ### 3.3 `src/domain/` — Επίπεδο τομέα
 
-Υπηρεσίες τομέα και συμβάσεις αξιολόγησης. Ορισμένα modules καλούνται από τη ζωντανή
-διαδρομή αιτημάτων· άλλα παραμένουν αυτόνομες συμβάσεις. Μην θεωρείτε ότι ολόκληρος αυτός ο κατάλογος
-δεν περιέχει I/O ή ότι η αλλαγή κάθε module επηρεάζει τη δρομολόγηση σε παραγωγή.
+Υπηρεσίες τομέα και συμβάσεις αξιολόγησης. Ορισμένες μονάδες καλούνται από τη διαδρομή του ζωντανού αιτήματος. άλλα παραμένουν μεμονωμένα συμβόλαια. Μην υποθέσετε ότι ολόκληρος αυτός ο κατάλογος δεν περιέχει I/O ή ότι η αλλαγή κάθε λειτουργικής μονάδας επηρεάζει τη δρομολόγηση της παραγωγής.
 
-Οι ενεργές επιφάνειες πολιτικής είναι τα `src/shared/utils/apiKeyPolicy.ts` και
-`src/sse/handlers/chat/resolvedModelPolicy.ts`. Η ενεργή διαχείριση combo και η επίλυση
-στόχων χρησιμοποιούν το `open-sse/services/combo.ts`. Οι δοκιμασμένες συμβάσεις `policyEngine.ts` και
-`comboResolver.ts`, μαζί με το `src/lib/container.ts`, δεν αποτελούν τη συνδεσμολογία της εξεταζόμενης
-διαδρομής αιτημάτων chat. Διατηρήστε τις ξεχωριστές από αυτές τις ενεργές επιφάνειες όταν σχεδιάζετε
-μια αλλαγή δρομολόγησης.
+Οι ζωντανές επιφάνειες πολιτικής είναι `src/shared/utils/apiKeyPolicy.ts` και `src/sse/handlers/chat/resolvedModelPolicy.ts`. Ζωντανός σύνθετος χειρισμός και ανάλυση στόχου χρησιμοποιούν `open-sse/services/combo.ts`. Τα δοκιμασμένα συμβόλαια `policyEngine.ts` και `comboResolver.ts`, μαζί με `src/lib/container.ts`, δεν αποτελούν την καλωδίωση της ελεγμένης διαδρομής αιτήματος συνομιλίας. Κρατήστε τα ξεχωριστά από αυτές τις ενεργές επιφάνειες όταν σχεδιάζετε μια αλλαγή δρομολόγησης.
 
-| File                                       | Purpose                                                   |
-| ------------------------------------------ | --------------------------------------------------------- |
-| `policyEngine.ts`                          | Δεσμευμένη σύμβαση αξιολόγησης πολιτικής                  |
-| `fallbackPolicy.ts`                        | Δέντρο αποφάσεων εφεδρείας                                |
-| `costRules.ts`                             | Κανόνες υπολογισμού κόστους                               |
-| `lockoutPolicy.ts`                         | Αποφάσεις αποκλεισμού μοντέλων                            |
-| `tagRouter.ts`                             | Δρομολόγηση βάσει ετικετών                                |
-| `comboResolver.ts`                         | Δεσμευμένη σύμβαση επιλογής combo                         |
-| `connectionModelRules.ts`                  | Φίλτρα μοντέλων ανά σύνδεση                               |
-| `modelAvailability.ts`                     | Έλεγχος διαθεσιμότητας μοντέλου                           |
-| `degradation.ts`                           | Μεταβάσεις σε υποβαθμισμένη λειτουργία                    |
-| `providerExpiration.ts`                    | Εντοπισμός ληγμένου λογαριασμού/κλειδιού                  |
-| `quotaCache.ts`                            | Αποθηκευμένες αποφάσεις quota                             |
-| `responses.ts`, `omnirouteResponseMeta.ts` | Βοηθητικά στοιχεία μορφής απόκρισης                       |
-| `configAudit.ts`                           | Έλεγχος αλλαγών διαμόρφωσης                               |
-| `assessment/`                              | Αξιολόγηση μοντέλων (σύμφωνα με RFC, μερικώς υλοποιημένη) |
-| `types.ts`                                 | Κοινόχρηστοι τύποι τομέα                                  |
+| Αρχείο                                     | Σκοπός                                         |
+| ------------------------------------------ | ---------------------------------------------- |
+| `policyEngine.ts`                          | Επιφυλακτική σύμβαση αξιολόγησης πολιτικής     |
+| `fallbackPolicy.ts`                        | Εφεδρικό δέντρο αποφάσεων                      |
+| `costRules.ts`                             | Κανόνες υπολογισμού κόστους                    |
+| `lockoutPolicy.ts`                         | Μοντέλο lockout αποφάσεις                      |
+| `tagRouter.ts`                             | Δρομολόγηση βάσει ετικετών                     |
+| `comboResolver.ts`                         | Επιφυλακτική σύμβαση συνδυαστικής επιλογής     |
+| `connectionModelRules.ts`                  | Φίλτρα μοντέλου ανά σύνδεση                    |
+| `modelAvailability.ts`                     | Έλεγχος διαθεσιμότητας μοντέλου                |
+| `degradation.ts`                           | Μεταβάσεις υποβαθμισμένης λειτουργίας          |
+| `providerExpiration.ts`                    | Ανίχνευση account/key που έχει λήξει           |
+| `quotaCache.ts`                            | Αποθηκευμένες αποφάσεις ποσοστώσεων            |
+| `responses.ts`, `omnirouteResponseMeta.ts` | Βοηθοί σχήματος απόκρισης                      |
+| `configAudit.ts`                           | Έλεγχος αλλαγής διαμόρφωσης                    |
+| `assessment/`                              | Αξιολόγηση μοντέλου (ανά RFC, μερική εφαρμογή) |
+| `types.ts`                                 | Τύποι κοινόχρηστων τομέων                      |
 
-### 3.4 `src/server/` — Μόνο για τον διακομιστή
+### 3.4 `src/server/` — Μόνο για διακομιστή
 
-Δεν μπορεί να εισαχθεί από components του client.
+Δεν είναι δυνατή η εισαγωγή από στοιχεία πελάτη.
 
 ```
 server/
 ├── auth/loginGuard.ts
 ├── authz/
-│   ├── classify.ts        Κατηγοριοποιεί τις διαδρομές ως δημόσιες ή διαχειριστικές
-│   ├── assertAuth.ts      Βοηθητικό για επιβεβαίωση
-│   ├── context.ts         Πλαίσιο authz ανά αίτημα
+│   ├── classify.ts        Classifies routes as public vs management
+│   ├── assertAuth.ts      Assertion helper
+│   ├── context.ts         Per-request authz context
 │   ├── headers.ts
-│   ├── pipeline.ts        Αγωγός authz
-│   ├── policies/          Συγκεκριμένες πολιτικές
+│   ├── pipeline.ts        Authz pipeline
+│   ├── policies/          Concrete policies
 │   └── types.ts
-└── cors/origins.ts        Λίστα επιτρεπόμενων προελεύσεων CORS
+└── cors/origins.ts        CORS origin allowlist
 ```
 
-### 3.5 `src/shared/` — Ασφαλές για κοινή χρήση
+### 3,5 `src/shared/` — Ασφαλής για κοινή χρήση
 
-Χωρίστε το σε εστιασμένους υποκαταλόγους:
+Χωρισμός σε εστιασμένους υποκαταλόγους:
 
-- `constants/` — `providers.ts` (κατάλογος παρόχων επικυρωμένος με Zod), `models.ts`,
-  `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`,
-  `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`,
-  `headers.ts`, `upstreamHeaders.ts` (λίστα αποκλεισμού), `mcpScopes.ts`,
-  `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`,
-  `bodySize.ts`, `colors.ts`, `appConfig.ts`, `config.ts`,
-  `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
-- `validation/` — `schemas.ts` (~80 σχήματα Zod), `compressionConfigSchemas.ts`,
-  `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
-- `contracts/` — δημόσια συμβόλαια API που διατίθενται στο npm.
+- `constants/` — `providers.ts` (κατάλογος παρόχων επικυρωμένος από Zod), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` (απορρίπτονται), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`, `bodySize.ts`, `colors.ts`, `appConfig.ts`, zq, `config.ts`, `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
+- `validation/` — `schemas.ts` (~ 80 Zod schemas), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
+- `contracts/` — δημόσια συμβόλαια API αποστέλλονται στη npm.
 - `types/` — κοινόχρηστοι τύποι TS.
-- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`,
-  `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`,
-  `cors.ts`, `featureFlags.ts`, `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`,
-  `logger.ts`, `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`,
-  `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `providerHints.ts`,
-  `providerModelAliases.ts`, `rateLimiter.ts`, `releaseNotes.ts`,
-  `a11yAudit.ts`, καθώς και hooks/συστατικά του dashboard στους καταλόγους
-  `services/`, `network/`, `middleware/`, `schemas/`, `hooks/`, `components/`.
-- `components/` — το API συστατικών του dashboard (barrel `index.tsx`: `Button`, `Input`,
-  `Select`, `Modal`, `Card`, `DataTable`, …). Τα primitives είναι προσαρμογείς πάνω από
-  το vendored kit (`packages/ui-kit`, που εισάγεται μέσω υποδιαδρομής συστατικού όπως
-  `@omniroute/ui-kit/button`), ώστε οι οθόνες να διατηρούν τις εισαγωγές τους, ενώ η
-  σήμανση προέρχεται από το kit. Το κέλυφος είναι
-  `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx`
-  (`SidebarProvider`/`SidebarInset` του kit), με τα `Sidebar.tsx` και `Header.tsx`. Τα
-  εικονίδια περνούν μέσω των `Icon.tsx` και `constants/iconMap.ts`. Δείτε το
-  `docs/architecture/DESIGN_SYSTEM.md`.
+- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`, `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`, `cors.ts`, `fetchTimeout.ts`, `featureFlags.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts`, `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`, `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `providerHints.ts`, `releaseNotes.ts`, `providerModelAliases.ts`, `rateLimiter.ts`, `a11yAudit.ts`, συν ταμπλό hooks/components κάτω από `services/`, `network/`, `middleware/`, `schemas/`, `hooks/`, `components/`.
+- `components/` — το στοιχείο του ταμπλό API (κάννη `index.tsx` : `Button`, `Input`, `Select`, `Modal`, `Card`, `DataTable`, …). Τα πρωτόγονα είναι προσαρμογείς πάνω από το κιτ πωλήσεων (`packages/ui-kit`, που εισάγεται από υποδιαδρομή συστατικού όπως `@omniroute/ui-kit/button`), επομένως οι οθόνες διατηρούν τις εισαγωγές τους ενώ η σήμανση είναι του κιτ. Το κέλυφος είναι `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx` (kit `SidebarProvider`/`SidebarInset`) με `Sidebar.tsx` και `Header.tsx`; τα εικονίδια περνούν από `Icon.tsx` και `constants/iconMap.ts`. Δείτε `docs/architecture/DESIGN_SYSTEM.md`.
 
 ---
 
-## 4. `open-sse/` — Χώρος εργασίας μηχανής ροής
+## 4. `open-sse/` — Χώρος εργασίας κινητήρα ροής
 
-Ξεχωριστός χώρος εργασίας npm που δημοσιεύεται ως `@omniroute/open-sse`. Είναι υπεύθυνος για την
-επεξεργασία αιτημάτων, τους executors, τους translators, τις υπηρεσίες, τον transformer και τον διακομιστή MCP.
+Ξεχωριστός χώρος εργασίας npm που δημοσιεύεται ως `@omniroute/open-sse`. Κατέχει την επεξεργασία αιτημάτων, τους εκτελεστές, τους μεταφραστές, τις υπηρεσίες, τον μετασχηματιστή και τον διακομιστή MCP.
 
 ```
 open-sse/
-├── index.ts                Δημόσιες εξαγωγές
-├── package.json            Manifest χώρου εργασίας
+├── index.ts                Public exports
+├── package.json            Workspace manifest
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 Μητρώα παρόχων, προφίλ κεφαλίδων, ταυτότητα, …
-├── handlers/               Χειριστές αιτημάτων (συνομιλία, embeddings, ήχος, εικόνα, …)
-├── executors/              170 modules executor παρόχων (κλάσεις executor + βοηθητικά ανά πάροχο)
-├── translator/             Μετατροπή μορφής (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            Transformer ροής Responses API ↔ Chat Completions
-├── services/               80+ modules υπηρεσιών (συνδυασμοί, εφεδρική λειτουργία, ποσοστώσεις, ταυτότητα, …)
-├── utils/                  Βοηθητικά ροής, πελάτης TLS, AWS SigV4, fetch μέσω proxy, …
-└── mcp-server/             Διακομιστής MCP (3 transports, 33 scopes, 110 tools)
+├── config/                 Provider registries, header profiles, identity, …
+├── handlers/               Request handlers (chat, embeddings, audio, image, …)
+├── executors/              170 provider executor modules (executor classes + per-provider helpers)
+├── translator/             Format conversion (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
+├── transformer/            Responses API ↔ Chat Completions stream transformer
+├── services/               80+ service modules (combos, fallback, quotas, identity, …)
+├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
+└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Handler                 | Σκοπός                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| `chatCore.ts`           | Κύρια ροή συνομιλίας (cache, περιορισμός ρυθμού, δρομολόγηση συνδυασμών, dispatch executor) |
-| `responsesHandler.ts`   | Σημείο εισόδου OpenAI Responses API                                                         |
-| `embeddings.ts`         | Embeddings                                                                                  |
-| `imageGeneration.ts`    | Δημιουργία εικόνων                                                                          |
-| `audioSpeech.ts`        | Μετατροπή κειμένου σε ομιλία                                                                |
-| `audioTranscription.ts` | Μετατροπή ομιλίας σε κείμενο                                                                |
-| `videoGeneration.ts`    | Δημιουργία βίντεο                                                                           |
-| `musicGeneration.ts`    | Δημιουργία μουσικής                                                                         |
-| `rerank.ts`             | Επανακατάταξη                                                                               |
-| `moderations.ts`        | Εποπτεία                                                                                    |
-| `search.ts`             | Αναζήτηση στον ιστό                                                                         |
-| `sseParser.ts`          | Parser συμβάντων SSE                                                                        |
-| `usageExtractor.ts`     | Εξαγωγή του πλήθους token από upstream ροές                                                 |
-| `responseSanitizer.ts`  | Αφαίρεση θορύβου ειδικού για τον πάροχο                                                     |
-| `responseTranslator.ts` | Σύνδεση μεταξύ της απόκρισης του παρόχου και του επιπέδου translator                        |
+| Χειριστής               | Σκοπός                                                                                          |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `chatCore.ts`           | Κύρια γραμμή συνομιλίας (κρυφή μνήμη, όριο ρυθμού, συνδυαστική δρομολόγηση, αποστολή εκτελεστή) |
+| `responsesHandler.ts`   | OpenAI Απαντήσεις σημείο εισόδου API                                                            |
+| `embeddings.ts`         | Ενσωματώσεις                                                                                    |
+| `imageGeneration.ts`    | Δημιουργία εικόνας                                                                              |
+| `audioSpeech.ts`        | Κείμενο σε ομιλία                                                                               |
+| `audioTranscription.ts` | Ομιλία σε κείμενο                                                                               |
+| `videoGeneration.ts`    | Δημιουργία βίντεο                                                                               |
+| `musicGeneration.ts`    | Μουσική γενιά                                                                                   |
+| `rerank.ts`             | Ανακατάταξη                                                                                     |
+| `moderations.ts`        | Μετριοπάθεια                                                                                    |
+| `search.ts`             | Αναζήτηση στο Web                                                                               |
+| `sseParser.ts`          | Αναλυτής συμβάντων SSE                                                                          |
+| `usageExtractor.ts`     | Τραβήξτε μετρήσεις διακριτικών από ροές ανάντη                                                  |
+| `responseSanitizer.ts`  | Θόρυβος ειδικής παροχής strip                                                                   |
+| `responseTranslator.ts` | Κολλήστε μεταξύ απόκρισης παρόχου και στρώματος μεταφραστή                                      |
 
 ### 4.2 `open-sse/executors/`
 
-170 modules executor ανώτατου επιπέδου (`*.ts` μείον τα `base.ts`, `index.ts` και τα tests — το πλήθος
-μετράται από το `npm run check:docs-counts`). Κάθε κλάση executor επεκτείνει το `BaseExecutor` (`base.ts`),
-άμεσα ή μέσω του `DefaultExecutor` ή κάποιου άλλου executor· τα υπόλοιπα modules είναι βοηθητικά
-ανά πάροχο (σχήματα εργαλείων, adapters fetch/TTS, χειριστές ιδιαιτεροτήτων). Οι executors περιλαμβάνουν:
+170 ενότητες εκτελεστών ανώτατου επιπέδου (`*.ts` μείον `base.ts`, `index.ts` και δοκιμές — η μέτρηση `npm run check:docs-counts` μέτρα). Κάθε κλάση εκτελεστή επεκτείνεται `BaseExecutor` (`base.ts`), απευθείας ή μέσω `DefaultExecutor` ή άλλου εκτελεστή. οι υπόλοιπες μονάδες είναι βοηθοί ανά πάροχο (σχήματα εργαλείων, προσαρμογείς fetch/TTS, χειριστές ιδιορρυθμιών). Οι εκτελεστές περιλαμβάνουν:
 
-`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
-`chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
-`muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
-`pollinations`, `qoder`, `vertex`, `devin-desktop`, καθώς και τα `claudeIdentity.ts`
-(κοινόχρηστο βοηθητικό ταυτότητας) και `index.ts` (μητρώο).
+`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder` `devin-desktop` `vertex` `claudeIdentity.ts` συν ταυτότητα ( `index.ts` )
 
-> Σημείωση: οι πάροχοι που δεν αναφέρονται εδώ εξυπηρετούνται από το `default.ts`, χρησιμοποιώντας τον γενικό
-> executor συμβατό με OpenAI. Ο πλήρης κατάλογος παρόχων (541 πάροχοι) βρίσκεται στο
-> `src/shared/constants/providers.ts`.
+> Σημείωση: οι πάροχοι που δεν αναφέρονται εδώ εξυπηρετούνται από `default.ts` χρησιμοποιώντας τον γενικό εκτελεστή συμβατό με OpenAI. Ο πλήρης κατάλογος παρόχων (541 πάροχοι) ζει στο `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
-Μετάφραση τύπου hub-and-spoke (το OpenAI είναι ο κόμβος).
+Μετάφραση Hub-and-Spoke (το OpenAI είναι το κέντρο).
 
-- **9 translators αιτημάτων** (`translator/request/`):
-  `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`,
-  `gemini-to-openai`, `openai-responses`, `openai-to-claude`,
-  `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
-- **9 translators αποκρίσεων** (`translator/response/`):
-  `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`,
-  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
-- **9 helpers** (`translator/helpers/`):
-  `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`,
-  `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, καθώς και
-  tests των helpers.
-- **Helpers εικόνων** (`translator/image/sizeMapper.ts`).
-- Ανώτατου επιπέδου: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
+- **9 ζητούν μεταφραστές** (`translator/request/`): `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`, `gemini-to-openai`, `openai-responses`, `openai-to-claude`, `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
+- **9 μεταφραστές απαντήσεων** (`translator/response/`): `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`, `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
+- **9 βοηθοί** (`translator/helpers/`): `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`, `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, συν βοηθητικές δοκιμές.
+- **Βοηθοί εικόνας** (`translator/image/sizeMapper.ts`).
+- Ανώτατο επίπεδο: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — Μετατροπέας βασισμένος σε `TransformStream` για Responses API ↔ Chat
-  Completions (χρησιμοποιείται από το catch-all της διαδρομής `responses/`).
+- `responsesTransformer.ts` — `TransformStream` -based Απαντήσεις API ↔ μετατροπέας ολοκλήρωσης συνομιλίας (χρησιμοποιείται από τη διαδρομή `responses/` catch-all).
 
 ### 4.5 `open-sse/services/`
 
-Κύρια σημεία (η πλήρης λίστα βρίσκεται στο `open-sse/services/`):
+Κύρια σημεία (πλήρης λίστα κάτω από `open-sse/services/`):
 
-| Ανησυχία                     | Αρχεία                                                                                                                                                                                                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Δρομολόγηση combo            | `combo.ts` (22 στρατηγικές), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                   |
-| Μηχανή Auto Combo            | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Ανθεκτικότητα                | `accountFallback.ts` (περίοδος αναμονής + αποκλεισμός), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                            |
-| Ποσοστώσεις                  | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Προσωρινή αποθήκευση         | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Ευφυΐα δρομολόγησης          | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Διαχείριση μοντέλων          | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Συμπίεση                     | `compression/` — πλήρης διασύνδεση της μηχανής συμπίεσης                                                                                                                                                                                                 |
-| Token + περίοδος λειτουργίας | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Επίπεδο / manifest           | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / δίκτυο                  | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Παρτίδες                     | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Χρήση                        | `usage.ts`                                                                                                                                                                                                                                               |
+| Ανησυχία                | Αρχεία                                                                                                                                                                                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Συνδυαστική δρομολόγηση | `combo.ts` (22 στρατηγικές), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                   |
+| Κινητήρας Auto Combo    | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| Ελαστικότητα            | `accountFallback.ts` (κλείδωμα ψύξης + ), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                          |
+| Ποσοστώσεις             | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| Προσωρινή αποθήκευση    | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| Ευφυΐα δρομολόγησης     | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| Χειρισμός μοντέλου      | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
+| Συμπίεση                | καλωδίωση κινητήρα πλήρους συμπίεσης `compression/` —                                                                                                                                                                                                    |
+| Token + session         | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| Επίπεδο / εκδήλωση      | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| IP / δίκτυο             | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
+| Παρτίδες                | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| Χρήση                   | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 μοναδικά εργαλεία** συνδεδεμένα στο `server.ts` (45 κανονικά στο `schemas/tools.ts` +
-  οι μονάδες μνήμης, δεξιοτήτων, δεξιοτήτων GitHub, pool, παιχνιδοποίησης, plugin, Notion, Obsidian,
-  τοπικού corpus και συμπίεσης — η ένωση υπολογίζεται από το `countUniqueMcpTools`).
-- **3 transports**: stdio, HTTP Streamable, SSE.
-- **33 scopes** επιβάλλονται κατά τον χρόνο εκτέλεσης — η βασική λίστα βρίσκεται στο `src/shared/constants/mcpScopes.ts`, το πλήρες σύνολο είναι η ένωση των scopes που δηλώνονται από κάθε μονάδα εργαλείων.
-- Πίνακας ελέγχου: `mcp_tool_audit` (συμπληρώνεται από το `audit.ts`).
-- Αρχεία: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
-  `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
-  `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`,
-  καθώς και δοκιμές στον κατάλογο `__tests__/`.
-- Δείτε το [MCP-SERVER.md](../frameworks/MCP-SERVER.md) για τον πλήρη κατάλογο εργαλείων.
+- **110 μοναδικά εργαλεία** ενσύρματα σε `server.ts` (45 κανονικές σε `schemas/tools.ts` μνήμη +, δεξιότητες, GitHub-skills, pool, gamification, plugin, Notion, Obsidian, local-corpus και μονάδες συμπίεσης — union μετρημένες με `countUniqueMcpTools`).
+- **3 μεταφορες** : stdio, HTTP Streamable, SSE.
+- **33 πεδία** — πλήρες `src/shared/constants/mcpScopes.ts` είναι η ένωση των πεδίων που δηλώνονται από κάθε λειτουργική μονάδα.
+- Πίνακας ελέγχου: `mcp_tool_audit` (συμπληρωμένο με `audit.ts`).
+- Αρχεία: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, συν δοκιμές κάτω από `__tests__/`.
+- Δείτε [MCP-SERVER.md](../frameworks/MCP-SERVER.md) για τον πλήρη κατάλογο εργαλείων.
 
 ### 4.7 `open-sse/config/`
 
-Μητρώα παρόχων (`providerRegistry.ts`, `providerModels.ts`,
-`providerHeaderProfiles.ts`), μητρώα μοντέλων ανά μορφή (`audioRegistry.ts`,
-`embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`,
-`musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`),
-βοηθητικά ταυτότητας (`codexIdentity.ts`, `codexInstructions.ts`,
-`anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts`,
-`cliFingerprints.ts`, `toolCloaking.ts`, `defaultThinkingSignature.ts`),
-βοηθητικά διαπιστευτηρίων (`credentialLoader.ts`, `codexClient.ts`) και προσαρμογείς
-cloud (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`,
-`maritalk.ts`, `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`,
-`ollamaModels.ts`, `errorConfig.ts`, `constants.ts`, `registryUtils.ts`).
+Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeaderProfiles.ts`), per-format model registries (`audioRegistry.ts`, `embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`, `musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`), identity helpers (`codexIdentity.ts`, `codexInstructions.ts`, `anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts`, `cliFingerprints.ts`, `toolCloaking.ts`, `defaultThinkingSignature.ts`), credential helpers (`credentialLoader.ts`, `codexClient.ts`), and cloud adapters (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`, `maritalk.ts`, `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`, `ollamaModels.ts`, `errorConfig.ts`, `constants.ts`, `registryUtils.ts`).
 
 ### 4.8 `open-sse/utils/`
 
-Πρωταρχικά στοιχεία ροής και βοηθητικές λειτουργίες παρόχων: `stream.ts`, `streamHandler.ts`,
-`streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`,
-`sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`,
-`networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`,
-`cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`,
-`comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`,
-`thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`,
-`progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`,
-`ollamaTransform.ts`.
+Streaming primitives και βοηθοί παρόχων: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts` `ollamaTransform.ts` `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `cors.ts` `logger.ts` `error.ts` `progressTracker.ts`, `sleep.ts`.
 
 ---
 
